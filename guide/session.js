@@ -151,6 +151,7 @@ function renderSession() {
     r.confirmed = false;
     if (!i) records.forEach(entry=>entry.confirmed=false);
     if (!verify) {
+      if (records.at(-1).verdict==='FAIL') records.at(-1).note='';
       records.at(-1).confirmed = false;
       records.at(-1).verdict = 'NOT_RUN';
     }
@@ -186,7 +187,12 @@ function renderSession() {
       select.add(new Option('PASS · 원문과 일치','PASS'));
       select.add(new Option('FAIL · 반려 후 재검토','FAIL'));
       select.value=r.verdict;
-      select.onchange=()=>{r.verdict=select.value; change(); advance.textContent=r.verdict==='FAIL'?'반려 기록':'대조 확인 및 완료';};
+      select.onchange=()=>{
+        if (r.verdict==='FAIL') r.note=note.value='';
+        r.verdict=select.value;
+        change();
+        advance.textContent=r.verdict==='FAIL'?'반려 기록':'대조 확인 및 완료';
+      };
       verdict.append(select);
       box.append(verdict);
     }
@@ -236,7 +242,6 @@ function renderSession() {
       current.done=r.verdict==='PASS';
       if (!current.done) {
         historyLog.push({id:current.fields.request,round:current.round,text:reportText()});
-        r.note='';
       }
     }
     showTask(verify?i:i+1);

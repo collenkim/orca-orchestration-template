@@ -35,11 +35,44 @@ def reserve(request_id):
     return run
 
 
+def visible_section(text, section):
+    """주석과 코드 예시를 제외하고 같은 제목 규칙으로 절의 양쪽 경계를 찾는다."""
+    active = comment = False
+    fence = None
+    for line in text.splitlines():
+        if fence:
+            if re.fullmatch(r" {0,3}" + fence[0] + "{" + str(len(fence)) + r",}[ \t]*", line):
+                fence = None
+            continue
+        if not comment:
+            marker = re.match(r" {0,3}(`{3,}|~{3,})", line)
+            if marker:
+                fence = marker[1]
+                yield ""
+                continue
+        visible = ""
+        while line:
+            if comment:
+                _, end, line = line.partition("-->")
+                comment = not end
+            else:
+                part, start, line = line.partition("<!--")
+                visible += part
+                comment = bool(start)
+        heading = re.fullmatch(r" {0,3}(#{1,2})(?:[ \t]+(.*))?", visible)
+        if heading:
+            if active:
+                break
+            title = re.sub(r"[ \t]+#+[ \t]*$", "", heading[2] or "").strip()
+            active = heading[1] == "##" and title == section
+        elif active:
+            yield visible
+
+
 def inspect(text, gates):
     section = gates["section"]
-    match = re.search(r"^##[ \t]+" + re.escape(section) + r"[ \t]*\n(.*?)(?=^#{1,2} |\Z)",
-                      text, re.M | re.S)
-    paragraphs = re.split(r"\n\s*\n", match[1].strip()) if match else []
+    body = "\n".join(visible_section(text, section)).strip("\n")
+    paragraphs = re.split(r"\n\s*\n", body) if body.strip() else []
     checks = {}
     for key in gates["required"]:
         hit = next(((n, p) for n, p in enumerate(paragraphs, 1)
@@ -93,6 +126,12 @@ def decide(checks, gates):
 def recheck(run):
     report = load(inside(run, "report.json", exact=True))
     verdict = review(run, report)
+    target = inside(run, "verification.json", exact=True)
+    if not target.exists():
+        if not report["mock"]:
+            raise ValueError("실제 연동은 기존 배정과 승인 근거를 별도로 대조하세요")
+        write(target, verdict)
+        verdict = {**verdict, "recovered": True}
     write(run / f"recheck-{uuid4().hex}.json", verdict)
     return verdict
 

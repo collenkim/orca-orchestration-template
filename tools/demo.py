@@ -54,6 +54,8 @@ def main():
     if args.case == "recheck":
         run = folder(args.request_id, args.round)
         verdict = recheck(run)
+        if verdict.get("recovered"):
+            print("미완료 검증 기록 복구 · 기존 보고서 재대조")
         show(verdict)
         return int(verdict["verification"] != "PASS")
     data = model(args.profile == "platform")

@@ -75,6 +75,31 @@ class Checks(unittest.TestCase):
         self.assertEqual(result["blocked_by"], {"다음 인계":["기대 결과"],"검토 기록 열람":[]})
         self.assertEqual(handoff.decide({}, self.data["gates"])["verification"], "NOT_RUN")
 
+    def test_section_boundaries(self):
+        gates = self.data["gates"]
+        prefix = "  ##\t사용 방법 ##\n실행 명령: test\n\n"
+        for boundary in ["## 부록", "##\t부록", "  ## 부록", " # 부록", "<!--", "```", "~~~"]:
+            doc = prefix + boundary + "\n기대 결과: 예시\n"
+            self.assertEqual(handoff.inspect(doc, gates)["기대 결과"]["status"], "FAIL", boundary)
+        doc = prefix + "<!--\n## 다른 절\n-->\n기대 결과: 정상"
+        self.assertEqual(handoff.decide(handoff.inspect(doc, gates), gates)["verification"], "PASS")
+
+    def test_report_recovery(self):
+        run, report = self.fixture()
+        target = run / "verification.json"
+        target.unlink()
+        result = handoff.recheck(run)
+        self.assertTrue(result["recovered"])
+        self.assertEqual(handoff.load(target)["verification"], "PASS")
+        original = target.read_bytes()
+        (self.base/"examples/minimal/complete.md").write_text("변경", encoding="utf-8")
+        self.assertEqual(handoff.recheck(run)["verification"], "STALE")
+        self.assertEqual(target.read_bytes(), original)
+        target.unlink()
+        self.assertEqual(handoff.recheck(run)["verification"], "STALE")
+        with self.assertRaisesRegex(ValueError, "중복"):
+            handoff.accept(run, report)
+
     def test_03_integrity(self):
         run, report = self.fixture()
         for key in ("request_id", "round", "dispatch_id", "role"):
