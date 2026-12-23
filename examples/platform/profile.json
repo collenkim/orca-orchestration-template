@@ -17,6 +17,9 @@
         "PLAN_ONLY",
         "FULL",
         "CUSTOM"
+      ],
+      "verifyScopes": [
+        "요청서"
       ]
     },
     {
@@ -37,6 +40,12 @@
         "DOCS_ONLY",
         "CUSTOM",
         "FULL"
+      ],
+      "verifyScopes": [
+        "문서",
+        "문서와 화면 비교",
+        "문서와 제품 비교",
+        "게시본"
       ]
     },
     {
@@ -56,6 +65,11 @@
         "DESIGN_ONLY",
         "CUSTOM",
         "FULL"
+      ],
+      "verifyScopes": [
+        "화면",
+        "문서와 화면 비교",
+        "게시본"
       ]
     },
     {
@@ -80,6 +94,11 @@
         "PUBLISH_ONLY",
         "CUSTOM",
         "FULL"
+      ],
+      "verifyScopes": [
+        "화면",
+        "문서와 제품 비교",
+        "게시본"
       ]
     },
     {
@@ -111,6 +130,9 @@
         "IMPLEMENT_ONLY",
         "CUSTOM",
         "FULL"
+      ],
+      "verifyScopes": [
+        "문서와 제품 비교"
       ]
     },
     {
@@ -134,6 +156,9 @@
         "IMPLEMENT_ONLY",
         "CUSTOM",
         "FULL"
+      ],
+      "verifyScopes": [
+        "문서와 제품 비교"
       ]
     }
   ]

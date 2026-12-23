@@ -1,6 +1,22 @@
 <h1>재개·완료</h1>
+<div class="interactive">
+<article id="empty"><h2>진행 중인 요청이 없습니다</h2><p>저장한 진행 파일을 불러오거나 새 요청을 시작하세요.</p><div class="actions"><a class="primary" href="#execute">요청 작성 →</a><a href="#pilot">실습 시작</a></div></article>
+<div id="session" hidden>
+<div class="heading"><strong id="sessionTitle"></strong><span id="state" class="tag"></span></div>
+<div id="timeline" class="tabs"></div>
+<div class="columns">
+<article><small id="owner"></small><h2 id="taskLabel"></h2>
+<div class="snippet"><pre id="taskText"></pre><button class="copy">복사</button></div>
+<button id="taskDownload">인계서 .md</button>
+<details><summary>원문과 인수 조건</summary><pre id="frozen"></pre></details>
+</article>
+<article><div id="record"></div><div id="decision" role="status"></div>
+<div class="actions"><button id="advance" class="primary"></button><a href="#manual">수동 인계</a></div></article>
+</div>
+<div class="actions bottom"><button id="reportDownload">회차 보고서 .md</button><button id="again">새 회차로 이어가기</button></div>
+</div><div id="history"></div></div>
 <h2>회차와 배정 구분</h2>
-<p>requests/&lt;ID&gt;/runs/RUN-NNN/ 아래에서 request.json의 원문·담당·허용 범위를 확인합니다. 업무 회차와 Orca 실행 묶음(run_id), 작업(task_id), 배정 시도(dispatch_id)를 따로 기록합니다.</p>
+<p>requests/&lt;ID&gt;/runs/RUN-NNN/ 아래에서 request.json의 원문·담당·허용 범위를 확인합니다. 업무 회차와 Orca 실행 묶음(run_id), 작업(task_id), 배정 시도(dispatch_id)를 따로 기록합니다. 브라우저 기록은 별도로 저장합니다.</p>
 <p>기존 Run을 확인하려면 아래 조회에서 실행 ID를 치환하세요. 결과 메시지와 현재 배정의 작업·시도 ID가 일치하는지 확인합니다.</p>@@CHECK@@
 <h2>완료 판정</h2>
 <p>report.json과 evidence.json을 대조하고 verification.json의 의존 항목을 읽으세요. PASS는 통과, FAIL은 실패, NOT_RUN은 미실행, STALE은 입력 변경으로 재확인이 필요한 상태입니다.</p>

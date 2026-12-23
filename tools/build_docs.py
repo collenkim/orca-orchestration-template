@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from handoff import inspect
 from model import ROOT, inside, model, read
 
 STEPS = dict(projects="프로젝트", connect="연결 확인", setup="초기 설정", commands="빠른 명령",
@@ -26,9 +27,11 @@ def form_data(data):
     # 브라우저에는 요청 작성에 필요한 필드만 전달한다.
     roles = []
     for role in data["profile"]["roles"]:
-        roles.append(dict(description=role["description"], modes=role["modes"],
+        roles.append(dict(name=role["name"], id=role["id"], description=role["description"],
+                          modes=role["modes"], verifyScopes=role.get("verifyScopes", data["flow"]["scopes"]),
                           targets=[dict(alias=t["alias"], path=t["path"]) for t in role["targets"]]))
-    return dict(profile={"roles": roles},
+    return dict(profile={"roles": roles}, sequence=data["sequence"],
+                samples=data["samples"], dispatch=read("templates/dispatch.md"),
                 flow={k: data["flow"][k] for k in ("modes", "scopes", "assignment")},
                 template=data["template"], idPattern=data["idPattern"], roundPattern=data["roundPattern"])
 
@@ -42,6 +45,9 @@ def page(platform, optional):
                   INTRO="요청을 정리하고 문서를 읽은 뒤, 근거가 충분한지 직접 대조해 보세요.",
                   HANDOFF=snippet(read("templates/handoff.md")))
     if platform:
+        data["samples"] = config_cases = json.loads(read("examples/platform/cases.json"))
+        for item in config_cases:
+            item["text"] = item["title"] + " · " + item["text"]
         params.update(PROFILE="examples/platform/profile.json",
                       INTRO="여러 저장소가 함께 적용할 공개 조건을 가상 시각으로 확인합니다.",
                       OTHER='<a href="../../index.html">← 기본 실습</a>',
@@ -51,23 +57,37 @@ def page(platform, optional):
         if optional:
             params["OTHER"] = '<a href="examples/platform/index.html">선택 예제 열기 ↗</a>'
         samples = []
+        data["samples"] = []
         for name in profile["samples"]:
             if name not in ("complete.md", "missing.md"):
                 raise ValueError("공개 표본 목록 이탈")
+            source = read("examples/minimal/" + name)
+            checks = inspect(source, data["gates"])
+            data["samples"].append(dict(id=f"READ-{len(samples)+1:03}", title=name,
+                                        text=read("examples/minimal/request.md") + " · " + name,
+                                        source=source, checks=[dict(name=k, **v) for k, v in checks.items()]))
             samples.append(f'<h3>{name}</h3><pre>{escape(read("examples/minimal/"+name))}</pre>')
         params["PILOT"] = ("<p>" + escape(read("examples/minimal/request.md")) + "</p>"
                            + snippet(data["command"]) + "<p>" + escape(read("examples/minimal/expected.md"))
                            + "</p>" + "".join(samples))
     for key, name in dict(CLI="connect", DISPATCH="dispatch", CHECK="check", BUILD="build", LOCK="lock").items():
         params[key] = snippet(read(f"commands/{name}.md"))
-    cards, quick = [], []
-    for role in roles:
+    cards, quick, setups, tabs = [], [], [], []
+    for index, role in enumerate(roles):
+        tabs.append(f'<button data-role="{index}">{escape(role["name"])}</button>')
+        target_list = ", ".join(t["alias"] + " (" + t["path"] + ")" for t in role["targets"])
+        setup = read("templates/setup.md").format(role=role["name"], scope=role["scope"],
+                    targets=target_list, executor=role["executor"], profile=params["PROFILE"])
+        start = f'<div class="role-panel" data-panel="{index}"><h2>{escape(role["name"])}</h2>'
+        setups.append(start + snippet(setup) + "</div>")
         targets = "".join(f'<li>{escape(t["alias"])} · <code>{escape(t["path"])}</code></li>'
                           for t in role["targets"])
         cards.append(f'<article><small>{escape(role["id"])} · {escape(role["executor"])}</small>'
-                     f'<h3>{escape(role["name"])}</h3>{escape(role["scope"])}<ul>{targets}</ul></article>')
-        quick.append("<h2>" + escape(role["name"]) + "</h2>" +
-                     "".join("<h3>" + escape(k) + "</h3>" + snippet(v) for k, v in role["quick"]))
+                     f'<h3>{escape(role["name"])}</h3>{escape(role["scope"])}<ul>{targets}</ul><button data-open="{index}">역할 설정 →</button></article>')
+        quick.append(start + "".join('<div class="command">' + snippet(v) + snippet(k) + '</div>'
+                                     for k, v in role["quick"]) + "</div>")
+    params["TABS"] = '<div class="tabs">' + "".join(tabs) + '</div>'
+    params["SETUP"] = "".join(setups)
     params["ROLES"] = "".join(cards)
     params["QUICK"] = "".join(quick)
     params["FLOW"] = " → ".join('<span>' + escape(roles[s["role"]]["name"] + " · " + s["label"])
@@ -85,7 +105,8 @@ def page(platform, optional):
 def generate(out):
     optional = inside(ROOT, "examples/platform", exact=True).exists()
     files = {"index.html": page(False, optional), "assets/guide.svg": read("guide/images/guide.svg"),
-             "assets/style.css": read("guide/style.css"), "assets/app.js": read("guide/app.js")}
+             "assets/style.css": read("guide/style.css"), "assets/app.js": "\n".join(read("guide/" + f) for f in
+                         ("app.js", "session.js", "storage.js"))}
     if optional:
         files["examples/platform/index.html"] = page(True, True)
     for name, body in files.items():

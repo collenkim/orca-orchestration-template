@@ -11,9 +11,11 @@
 </head>
 <body>
 <header><div class="bar"><a class="logo" href="#projects"><span>◒</span> Orca <small>오케스트레이션 가이드</small></a>
-<button id="print">가이드 인쇄</button></div></header>
+<div class="actions"><button id="save">진행 저장</button><button id="load">불러오기</button>
+<input id="stateFile" type="file" accept=".json" hidden><button id="print">가이드 인쇄</button></div></div></header>
 <div class="layout">
-<aside><div class="eyebrow">시작 안내</div><nav>@@NAV@@</nav>@@OTHER@@</aside>
+<aside><nav aria-label="진행 단계">@@NAV@@</nav><progress id="meter" max="8" value="1" aria-label="현재 단계"></progress></aside>
+<div id="notice" role="status"></div>
 <main>@@STEPS@@
 <footer><a id="prev"></a><span id="progress"></span><a id="next"></a></footer>
 </main>

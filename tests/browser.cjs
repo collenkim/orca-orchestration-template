@@ -38,6 +38,7 @@ async function test() {
     await context.grantPermissions(['clipboard-read','clipboard-write'], {origin:new URL(page.url()).origin});
     if (process.argv.includes('--variant')) {
       assert.equal(await page.locator('aside>a').count(),0);
+      assert.equal(await page.locator('a[href*="examples/platform"]').count(),0);
       await page.click('nav a[href="#execute"]');
       await fill();
       assert.match(await page.innerText('#output'),/새 검토자.*second \(guide\)/);
@@ -114,12 +115,26 @@ async function test() {
       await page.emulateMedia({media:'screen'});
       console.log('AC-09',width,'PASS');
     }
+    await require('./workflow.cjs')(client);
     await go('examples/platform/index.html#pilot');
     await visible('pilot');
     assert.match(await page.innerText('#pilot'), /NOTICE-001/);
+    for (const [index,allowed] of [[0,false],[1,false],[2,true]]) {
+      await page.locator('#samples button').nth(index).click();
+      const fields=page.locator('#quiz select');
+      await fields.nth(0).selectOption('허용');
+      for (const i of [1,2]) await fields.nth(i).selectOption(allowed?'허용':'차단');
+      await page.click('#judge');
+      assert(await page.isVisible('#useSample'));
+    }
     await page.click('nav a[href="#execute"]');
     await visible('execute');
     assert.equal(await page.locator('#mode option').count(),9);
+    await page.selectOption('#scope',{label:'화면'});
+    assert.match(await page.innerText('#targets'),/user-web/);
+    assert.doesNotMatch(await page.innerText('#targets'),/notice-api/);
+    await page.selectOption('#scope',{label:'요청서'});
+    assert.doesNotMatch(await page.innerText('#targets'),/user-web/);
     await page.selectOption('#mode','PUBLISH_ONLY');
     await page.fill('#request','TEST-003');
     await page.fill('#original','공개 요청');

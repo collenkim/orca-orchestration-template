@@ -11,21 +11,30 @@
 </head>
 <body>
 <header><div class="bar"><a class="logo" href="#projects"><span>◒</span> Orca <small>오케스트레이션 가이드</small></a>
-<button id="print">가이드 인쇄</button></div></header>
+<div class="actions"><button id="save">진행 저장</button><button id="load">불러오기</button>
+<input id="stateFile" type="file" accept=".json" hidden><button id="print">가이드 인쇄</button></div></div></header>
 <div class="layout">
-<aside><div class="eyebrow">시작 안내</div><nav><a href="#projects"><b>01</b>프로젝트</a><a href="#connect"><b>02</b>연결 확인</a><a href="#setup"><b>03</b>초기 설정</a><a href="#commands"><b>04</b>빠른 명령</a><a href="#pilot"><b>05</b>인계 검증</a><a href="#execute"><b>06</b>요청문 작성</a><a href="#resume"><b>07</b>재개·완료</a><a href="#manual"><b>08</b>수동·복구</a></nav><a href="../../index.html">← 기본 실습</a></aside>
+<aside><nav aria-label="진행 단계"><a href="#projects"><b>01</b>프로젝트</a><a href="#connect"><b>02</b>연결 확인</a><a href="#setup"><b>03</b>초기 설정</a><a href="#commands"><b>04</b>빠른 명령</a><a href="#pilot"><b>05</b>인계 검증</a><a href="#execute"><b>06</b>요청문 작성</a><a href="#resume"><b>07</b>재개·완료</a><a href="#manual"><b>08</b>수동·복구</a></nav><progress id="meter" max="8" value="1" aria-label="현재 단계"></progress></aside>
+<div id="notice" role="status"></div>
 <main><section id="projects"><div class="eyebrow">01 / 프로젝트</div><div class="hero">
 <div><strong class="tag">로컬 모의 실습</strong>
 <h1>공지와 알림의 공개 시점</h1><p>여러 저장소가 함께 적용할 공개 조건을 가상 시각으로 확인합니다.</p>
-<a class="primary" href="#pilot">실습 바로 보기 →</a></div>
+<div class="actions"><a class="primary" href="#pilot">실습 바로 시작 →</a><button id="own">내 요청 작성</button></div></div>
 <img src="../../assets/guide.svg" alt="검토 문서와 완료 표시" width="206" height="164">
 </div>
-<h2>역할과 담당 대상</h2>
-<div class="roles"><article><small>lead · 모의 검토자</small><h3>Planning</h3>요청 정리와 검증<ul><li>reference · <code>spec</code></li></ul></article><article><small>reader · 모의 검토자</small><h3>Contract</h3>공개 조건 검토<ul><li>reference · <code>spec</code></li></ul></article><article><small>design · 모의 검토자</small><h3>Design</h3>예약 화면 설계<ul><li>reference · <code>spec</code></li></ul></article><article><small>web · 모의 검토자</small><h3>Web</h3>관리자와 사용자 화면<ul><li>user-web · <code>user-web</code></li><li>admin-web · <code>admin-web</code></li></ul></article><article><small>platform · 모의 검토자</small><h3>Platform</h3>접근과 회원 관리<ul><li>api-gateway · <code>api-gateway</code></li><li>auth-api · <code>auth-api</code></li><li>member-api · <code>member-api</code></li><li>core-api · <code>core-api</code></li></ul></article><article><small>business · 모의 검토자</small><h3>Business</h3>공지와 발송 처리<ul><li>notice-api · <code>notice-api</code></li><li>notification-api · <code>notification-api</code></li></ul></article></div>
-<h2>한 회차의 흐름</h2>
+<div class="heading"><h2>한 회차의 흐름</h2><a href="../../index.html">← 기본 실습</a></div>
 <div class="flow"><span>Planning · 요청 정리</span> → <span>Contract · 문서 검토</span> → <span>Planning · 증거 대조</span></div>
-<p>역할은 한 폴더를 공유하거나 여러 저장소를 맡을 수 있습니다. 실제 작업에서는 새 세션을 열어 검증을 맡기세요. 모의 실습은 대화 분리를 입증하지 않습니다.</p></section>
+<h2>역할과 담당 대상</h2>
+<div class="roles"><article><small>lead · 모의 검토자</small><h3>Planning</h3>요청 정리와 검증<ul><li>reference · <code>spec</code></li></ul><button data-open="0">역할 설정 →</button></article><article><small>reader · 모의 검토자</small><h3>Contract</h3>공개 조건 검토<ul><li>reference · <code>spec</code></li></ul><button data-open="1">역할 설정 →</button></article><article><small>design · 모의 검토자</small><h3>Design</h3>예약 화면 설계<ul><li>reference · <code>spec</code></li></ul><button data-open="2">역할 설정 →</button></article><article><small>web · 모의 검토자</small><h3>Web</h3>관리자와 사용자 화면<ul><li>user-web · <code>user-web</code></li><li>admin-web · <code>admin-web</code></li></ul><button data-open="3">역할 설정 →</button></article><article><small>platform · 모의 검토자</small><h3>Platform</h3>접근과 회원 관리<ul><li>api-gateway · <code>api-gateway</code></li><li>auth-api · <code>auth-api</code></li><li>member-api · <code>member-api</code></li><li>core-api · <code>core-api</code></li></ul><button data-open="4">역할 설정 →</button></article><article><small>business · 모의 검토자</small><h3>Business</h3>공지와 발송 처리<ul><li>notice-api · <code>notice-api</code></li><li>notification-api · <code>notification-api</code></li></ul><button data-open="5">역할 설정 →</button></article></div>
+<p>담당할 폴더와 연결할 저장소를 확인한 뒤 역할별 설정을 열어 보세요. 실제 검증은 새 대화에서 맡기세요. 이 실습은 대화 분리를 입증하지 않습니다.</p>
+<p>진행 저장은 현재 요청과 증거를 JSON 파일로 내려받습니다. 자동 저장하지 않으므로 탭을 닫기 전에 저장하고 파일은 비공개로 보관하세요.</p></section>
 <section id="connect"><div class="eyebrow">02 / 연결 확인</div><h1>연결 확인</h1>
+<article class="interactive"><h2>조회 결과 확인표</h2>
+<div id="connection">
+<label><input type="checkbox">설치 버전과 상태 조회 성공</label>
+<label><input type="checkbox">별칭마다 작업 공간 ID가 하나이고 실제 폴더와 일치</label>
+<label><input type="checkbox">허용 실행자와 기존 Worker 목록 확인</label></div>
+<p id="connectionResult" role="status"></p><a href="#manual">수동으로 이어가기 →</a></article>
 <p>실제 연결을 준비할 때만 읽으세요. 모의 실습은 바로 시작할 수 있습니다.</p>
 <h2>설치 환경에서 조회하기</h2>
 <p>먼저 도움말에서 버전 옵션과 지원 명령을 확인하세요. Linux의 실행 파일 이름은 orca-ide입니다. 각 줄을 따로 확인하고 지원하지 않으면 멈추세요.</p>
@@ -43,6 +52,44 @@ orca orchestration task-list</pre><button class="copy">복사</button></div>
 <p>이 가이드는 설치 버전을 가정하지 않습니다. 조회 중에는 Worker를 시작하거나 메시지를 전송하지 마세요.</p>
 <p class="links"><a href="https://orca.dev/docs/cli/overview">CLI</a> <a href="https://orca.dev/docs/cli/orchestration">Orchestration</a> <a href="https://orca.dev/docs/model/worktrees">Worktrees</a> <a href="https://orca.dev/docs/model/multi-repo-projects">Multi-repo</a></p></section>
 <section id="setup"><div class="eyebrow">03 / 초기 설정</div><h1>초기 설정</h1>
+<div class="tabs"><button data-role="0">Planning</button><button data-role="1">Contract</button><button data-role="2">Design</button><button data-role="3">Web</button><button data-role="4">Platform</button><button data-role="5">Business</button></div>
+<div class="role-panel" data-panel="0"><h2>Planning</h2><div class="snippet"><pre># Planning 초기 설정 점검
+담당 범위: 요청 정리와 검증
+대상: reference (spec)
+실행자: 모의 검토자
+examples/platform/profile.json의 역할과 실제 작업 폴더를 대조해 주세요. rules/common.md부터 범위·인계·승인·복구 규칙을 확인하세요.
+config/workflow.json의 순서와 config/gates.json의 검사 기준, config/result.schema.json의 결과 필드를 확인해 주세요.
+누락된 파일과 불일치, 확인할 수 없는 연결을 구분해 보완 계획만 반환하세요. 기존 설정을 덮어쓰거나 Worker를 시작하지 마세요.</pre><button class="copy">복사</button></div></div><div class="role-panel" data-panel="1"><h2>Contract</h2><div class="snippet"><pre># Contract 초기 설정 점검
+담당 범위: 공개 조건 검토
+대상: reference (spec)
+실행자: 모의 검토자
+examples/platform/profile.json의 역할과 실제 작업 폴더를 대조해 주세요. rules/common.md부터 범위·인계·승인·복구 규칙을 확인하세요.
+config/workflow.json의 순서와 config/gates.json의 검사 기준, config/result.schema.json의 결과 필드를 확인해 주세요.
+누락된 파일과 불일치, 확인할 수 없는 연결을 구분해 보완 계획만 반환하세요. 기존 설정을 덮어쓰거나 Worker를 시작하지 마세요.</pre><button class="copy">복사</button></div></div><div class="role-panel" data-panel="2"><h2>Design</h2><div class="snippet"><pre># Design 초기 설정 점검
+담당 범위: 예약 화면 설계
+대상: reference (spec)
+실행자: 모의 검토자
+examples/platform/profile.json의 역할과 실제 작업 폴더를 대조해 주세요. rules/common.md부터 범위·인계·승인·복구 규칙을 확인하세요.
+config/workflow.json의 순서와 config/gates.json의 검사 기준, config/result.schema.json의 결과 필드를 확인해 주세요.
+누락된 파일과 불일치, 확인할 수 없는 연결을 구분해 보완 계획만 반환하세요. 기존 설정을 덮어쓰거나 Worker를 시작하지 마세요.</pre><button class="copy">복사</button></div></div><div class="role-panel" data-panel="3"><h2>Web</h2><div class="snippet"><pre># Web 초기 설정 점검
+담당 범위: 관리자와 사용자 화면
+대상: user-web (user-web), admin-web (admin-web)
+실행자: 모의 검토자
+examples/platform/profile.json의 역할과 실제 작업 폴더를 대조해 주세요. rules/common.md부터 범위·인계·승인·복구 규칙을 확인하세요.
+config/workflow.json의 순서와 config/gates.json의 검사 기준, config/result.schema.json의 결과 필드를 확인해 주세요.
+누락된 파일과 불일치, 확인할 수 없는 연결을 구분해 보완 계획만 반환하세요. 기존 설정을 덮어쓰거나 Worker를 시작하지 마세요.</pre><button class="copy">복사</button></div></div><div class="role-panel" data-panel="4"><h2>Platform</h2><div class="snippet"><pre># Platform 초기 설정 점검
+담당 범위: 접근과 회원 관리
+대상: api-gateway (api-gateway), auth-api (auth-api), member-api (member-api), core-api (core-api)
+실행자: 모의 검토자
+examples/platform/profile.json의 역할과 실제 작업 폴더를 대조해 주세요. rules/common.md부터 범위·인계·승인·복구 규칙을 확인하세요.
+config/workflow.json의 순서와 config/gates.json의 검사 기준, config/result.schema.json의 결과 필드를 확인해 주세요.
+누락된 파일과 불일치, 확인할 수 없는 연결을 구분해 보완 계획만 반환하세요. 기존 설정을 덮어쓰거나 Worker를 시작하지 마세요.</pre><button class="copy">복사</button></div></div><div class="role-panel" data-panel="5"><h2>Business</h2><div class="snippet"><pre># Business 초기 설정 점검
+담당 범위: 공지와 발송 처리
+대상: notice-api (notice-api), notification-api (notification-api)
+실행자: 모의 검토자
+examples/platform/profile.json의 역할과 실제 작업 폴더를 대조해 주세요. rules/common.md부터 범위·인계·승인·복구 규칙을 확인하세요.
+config/workflow.json의 순서와 config/gates.json의 검사 기준, config/result.schema.json의 결과 필드를 확인해 주세요.
+누락된 파일과 불일치, 확인할 수 없는 연결을 구분해 보완 계획만 반환하세요. 기존 설정을 덮어쓰거나 Worker를 시작하지 마세요.</pre><button class="copy">복사</button></div></div>
 <h2>공개 프로필 준비</h2>
 <p><code>examples/platform/profile.json</code>에서 역할별 ID와 이름, 담당 범위, 실행자와 대상 별칭을 정합니다. 같은 폴더를 공유하면 같은 경로를 적으세요. 비공개 경로나 계정은 넣지 마세요.</p>
 <p>각 담당에게 rules/common.md와 범위·인계·승인·복구 규칙을 전달합니다. config/workflow.json에서 순서와 모드를, config/gates.json에서 필수 검사와 의존 관계를 확인합니다.</p>
@@ -50,40 +97,84 @@ orca orchestration task-list</pre><button class="copy">복사</button></div>
 <p>config/local.example.json을 config/local.json으로 복사합니다. version에 확인한 버전을, workspaces와 selectors에는 별칭별 실제 폴더와 고유 ID를, executors에는 역할 ID별로 설치 환경에서 허용된 실행자를 적습니다. 연결 실패, 빈 값, 여러 후보 또는 폴더 불일치가 있으면 수동 검토로 전환하세요.</p>
 <h2>안내 갱신</h2><div class="snippet"><pre>python -B tools/build_docs.py
 python -B tools/build_docs.py --check</pre><button class="copy">복사</button></div></section>
-<section id="commands"><div class="eyebrow">04 / 빠른 명령</div><h1>빠른 명령</h1>
-<p>필요한 문장을 복사하고 대상과 회차를 확인해 담당자에게 전달하세요. 복사만으로는 실행되지 않습니다.</p><h2>Planning</h2><h3>검토</h3><div class="snippet"><pre>Planning 담당자가 reference (spec)에서 요청 범위와 원본만 읽고 실패한 문단을 알려 주세요.</pre><button class="copy">복사</button></div><h3>계획</h3><div class="snippet"><pre>Planning의 담당 범위(요청 정리와 검증)에 맞춰 승인받을 계획과 초안만 작성해 주세요.</pre><button class="copy">복사</button></div><h3>상태</h3><div class="snippet"><pre>Planning의 현재 회차와 실행 식별자, 남은 검사와 보류 사유를 확인해 주세요.</pre><button class="copy">복사</button></div><h3>재개</h3><div class="snippet"><pre>reference (spec)의 입력 변경과 진행 중 배정을 대조한 뒤 미해결 항목만 새 회차로 넘겨 주세요.</pre><button class="copy">복사</button></div><h3>결과 반환</h3><div class="snippet"><pre>Planning의 검사별 판정과 이유, 증거 위치, 변경 목록을 회차에 연결해 주세요.</pre><button class="copy">복사</button></div><h2>Contract</h2><h3>검토</h3><div class="snippet"><pre>Contract 담당자가 reference (spec)에서 요청 범위와 원본만 읽고 실패한 문단을 알려 주세요.</pre><button class="copy">복사</button></div><h3>계획</h3><div class="snippet"><pre>Contract의 담당 범위(공개 조건 검토)에 맞춰 승인받을 계획과 초안만 작성해 주세요.</pre><button class="copy">복사</button></div><h3>상태</h3><div class="snippet"><pre>Contract의 현재 회차와 실행 식별자, 남은 검사와 보류 사유를 확인해 주세요.</pre><button class="copy">복사</button></div><h3>재개</h3><div class="snippet"><pre>reference (spec)의 입력 변경과 진행 중 배정을 대조한 뒤 미해결 항목만 새 회차로 넘겨 주세요.</pre><button class="copy">복사</button></div><h3>결과 반환</h3><div class="snippet"><pre>Contract의 검사별 판정과 이유, 증거 위치, 변경 목록을 회차에 연결해 주세요.</pre><button class="copy">복사</button></div><h2>Design</h2><h3>검토</h3><div class="snippet"><pre>Design 담당자가 reference (spec)에서 요청 범위와 원본만 읽고 실패한 문단을 알려 주세요.</pre><button class="copy">복사</button></div><h3>계획</h3><div class="snippet"><pre>Design의 담당 범위(예약 화면 설계)에 맞춰 승인받을 계획과 초안만 작성해 주세요.</pre><button class="copy">복사</button></div><h3>상태</h3><div class="snippet"><pre>Design의 현재 회차와 실행 식별자, 남은 검사와 보류 사유를 확인해 주세요.</pre><button class="copy">복사</button></div><h3>재개</h3><div class="snippet"><pre>reference (spec)의 입력 변경과 진행 중 배정을 대조한 뒤 미해결 항목만 새 회차로 넘겨 주세요.</pre><button class="copy">복사</button></div><h3>결과 반환</h3><div class="snippet"><pre>Design의 검사별 판정과 이유, 증거 위치, 변경 목록을 회차에 연결해 주세요.</pre><button class="copy">복사</button></div><h2>Web</h2><h3>검토</h3><div class="snippet"><pre>Web 담당자가 user-web (user-web), admin-web (admin-web)에서 요청 범위와 원본만 읽고 실패한 문단을 알려 주세요.</pre><button class="copy">복사</button></div><h3>계획</h3><div class="snippet"><pre>Web의 담당 범위(관리자와 사용자 화면)에 맞춰 승인받을 계획과 초안만 작성해 주세요.</pre><button class="copy">복사</button></div><h3>상태</h3><div class="snippet"><pre>Web의 현재 회차와 실행 식별자, 남은 검사와 보류 사유를 확인해 주세요.</pre><button class="copy">복사</button></div><h3>재개</h3><div class="snippet"><pre>user-web (user-web), admin-web (admin-web)의 입력 변경과 진행 중 배정을 대조한 뒤 미해결 항목만 새 회차로 넘겨 주세요.</pre><button class="copy">복사</button></div><h3>결과 반환</h3><div class="snippet"><pre>Web의 검사별 판정과 이유, 증거 위치, 변경 목록을 회차에 연결해 주세요.</pre><button class="copy">복사</button></div><h2>Platform</h2><h3>검토</h3><div class="snippet"><pre>Platform 담당자가 api-gateway (api-gateway), auth-api (auth-api), member-api (member-api), core-api (core-api)에서 요청 범위와 원본만 읽고 실패한 문단을 알려 주세요.</pre><button class="copy">복사</button></div><h3>계획</h3><div class="snippet"><pre>Platform의 담당 범위(접근과 회원 관리)에 맞춰 승인받을 계획과 초안만 작성해 주세요.</pre><button class="copy">복사</button></div><h3>상태</h3><div class="snippet"><pre>Platform의 현재 회차와 실행 식별자, 남은 검사와 보류 사유를 확인해 주세요.</pre><button class="copy">복사</button></div><h3>재개</h3><div class="snippet"><pre>api-gateway (api-gateway), auth-api (auth-api), member-api (member-api), core-api (core-api)의 입력 변경과 진행 중 배정을 대조한 뒤 미해결 항목만 새 회차로 넘겨 주세요.</pre><button class="copy">복사</button></div><h3>결과 반환</h3><div class="snippet"><pre>Platform의 검사별 판정과 이유, 증거 위치, 변경 목록을 회차에 연결해 주세요.</pre><button class="copy">복사</button></div><h2>Business</h2><h3>검토</h3><div class="snippet"><pre>Business 담당자가 notice-api (notice-api), notification-api (notification-api)에서 요청 범위와 원본만 읽고 실패한 문단을 알려 주세요.</pre><button class="copy">복사</button></div><h3>계획</h3><div class="snippet"><pre>Business의 담당 범위(공지와 발송 처리)에 맞춰 승인받을 계획과 초안만 작성해 주세요.</pre><button class="copy">복사</button></div><h3>상태</h3><div class="snippet"><pre>Business의 현재 회차와 실행 식별자, 남은 검사와 보류 사유를 확인해 주세요.</pre><button class="copy">복사</button></div><h3>재개</h3><div class="snippet"><pre>notice-api (notice-api), notification-api (notification-api)의 입력 변경과 진행 중 배정을 대조한 뒤 미해결 항목만 새 회차로 넘겨 주세요.</pre><button class="copy">복사</button></div><h3>결과 반환</h3><div class="snippet"><pre>Business의 검사별 판정과 이유, 증거 위치, 변경 목록을 회차에 연결해 주세요.</pre><button class="copy">복사</button></div></section>
-<section id="pilot"><div class="eyebrow">05 / 인계 검증</div><h1>인계 검증</h1><pre># NOTICE-001 · 예약 시각과 공개 상태
+<section id="commands"><div class="eyebrow">04 / 빠른 명령</div><h1>빠른 명령 등록</h1>
+<p>역할을 선택하고 해당 프로젝트의 빠른 명령 메뉴에서 새 항목을 추가하세요. 이름과 본문을 각각 복사한 뒤 자동 전송은 끄고 내용을 확인하세요.</p>
+<div class="tabs"><button data-role="0">Planning</button><button data-role="1">Contract</button><button data-role="2">Design</button><button data-role="3">Web</button><button data-role="4">Platform</button><button data-role="5">Business</button></div>
+<div class="role-panel" data-panel="0"><h2>Planning</h2><div class="command"><div class="snippet"><pre>Planning 담당자가 reference (spec)에서 요청 범위와 원본만 읽고 실패한 문단을 알려 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>검토</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Planning의 담당 범위(요청 정리와 검증)에 맞춰 승인받을 계획과 초안만 작성해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>계획</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Planning의 현재 회차와 실행 식별자, 남은 검사와 보류 사유를 확인해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>상태</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>reference (spec)의 입력 변경과 진행 중 배정을 대조한 뒤 미해결 항목만 새 회차로 넘겨 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>재개</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Planning의 검사별 판정과 이유, 증거 위치, 변경 목록을 회차에 연결해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>결과 반환</pre><button class="copy">복사</button></div></div></div><div class="role-panel" data-panel="1"><h2>Contract</h2><div class="command"><div class="snippet"><pre>Contract 담당자가 reference (spec)에서 요청 범위와 원본만 읽고 실패한 문단을 알려 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>검토</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Contract의 담당 범위(공개 조건 검토)에 맞춰 승인받을 계획과 초안만 작성해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>계획</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Contract의 현재 회차와 실행 식별자, 남은 검사와 보류 사유를 확인해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>상태</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>reference (spec)의 입력 변경과 진행 중 배정을 대조한 뒤 미해결 항목만 새 회차로 넘겨 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>재개</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Contract의 검사별 판정과 이유, 증거 위치, 변경 목록을 회차에 연결해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>결과 반환</pre><button class="copy">복사</button></div></div></div><div class="role-panel" data-panel="2"><h2>Design</h2><div class="command"><div class="snippet"><pre>Design 담당자가 reference (spec)에서 요청 범위와 원본만 읽고 실패한 문단을 알려 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>검토</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Design의 담당 범위(예약 화면 설계)에 맞춰 승인받을 계획과 초안만 작성해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>계획</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Design의 현재 회차와 실행 식별자, 남은 검사와 보류 사유를 확인해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>상태</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>reference (spec)의 입력 변경과 진행 중 배정을 대조한 뒤 미해결 항목만 새 회차로 넘겨 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>재개</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Design의 검사별 판정과 이유, 증거 위치, 변경 목록을 회차에 연결해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>결과 반환</pre><button class="copy">복사</button></div></div></div><div class="role-panel" data-panel="3"><h2>Web</h2><div class="command"><div class="snippet"><pre>Web 담당자가 user-web (user-web), admin-web (admin-web)에서 요청 범위와 원본만 읽고 실패한 문단을 알려 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>검토</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Web의 담당 범위(관리자와 사용자 화면)에 맞춰 승인받을 계획과 초안만 작성해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>계획</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Web의 현재 회차와 실행 식별자, 남은 검사와 보류 사유를 확인해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>상태</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>user-web (user-web), admin-web (admin-web)의 입력 변경과 진행 중 배정을 대조한 뒤 미해결 항목만 새 회차로 넘겨 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>재개</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Web의 검사별 판정과 이유, 증거 위치, 변경 목록을 회차에 연결해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>결과 반환</pre><button class="copy">복사</button></div></div></div><div class="role-panel" data-panel="4"><h2>Platform</h2><div class="command"><div class="snippet"><pre>Platform 담당자가 api-gateway (api-gateway), auth-api (auth-api), member-api (member-api), core-api (core-api)에서 요청 범위와 원본만 읽고 실패한 문단을 알려 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>검토</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Platform의 담당 범위(접근과 회원 관리)에 맞춰 승인받을 계획과 초안만 작성해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>계획</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Platform의 현재 회차와 실행 식별자, 남은 검사와 보류 사유를 확인해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>상태</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>api-gateway (api-gateway), auth-api (auth-api), member-api (member-api), core-api (core-api)의 입력 변경과 진행 중 배정을 대조한 뒤 미해결 항목만 새 회차로 넘겨 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>재개</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Platform의 검사별 판정과 이유, 증거 위치, 변경 목록을 회차에 연결해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>결과 반환</pre><button class="copy">복사</button></div></div></div><div class="role-panel" data-panel="5"><h2>Business</h2><div class="command"><div class="snippet"><pre>Business 담당자가 notice-api (notice-api), notification-api (notification-api)에서 요청 범위와 원본만 읽고 실패한 문단을 알려 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>검토</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Business의 담당 범위(공지와 발송 처리)에 맞춰 승인받을 계획과 초안만 작성해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>계획</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Business의 현재 회차와 실행 식별자, 남은 검사와 보류 사유를 확인해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>상태</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>notice-api (notice-api), notification-api (notification-api)의 입력 변경과 진행 중 배정을 대조한 뒤 미해결 항목만 새 회차로 넘겨 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>재개</pre><button class="copy">복사</button></div></div><div class="command"><div class="snippet"><pre>Business의 검사별 판정과 이유, 증거 위치, 변경 목록을 회차에 연결해 주세요.</pre><button class="copy">복사</button></div><div class="snippet"><pre>결과 반환</pre><button class="copy">복사</button></div></div></div></section>
+<section id="pilot"><div class="eyebrow">05 / 인계 검증</div><h1>인계 검증 실습</h1>
+<p>표본을 선택하고 오른쪽 항목을 직접 판정해 보세요. 판정이 맞으면 해당 표본을 요청문으로 넘길 수 있습니다.</p>
+<div class="interactive">
+<div class="tabs" id="samples"></div>
+<div class="columns">
+<article><small>검토 대상</small><h2 id="sampleTitle"></h2><pre id="sampleText"></pre></article>
+<article><small>내 판정</small><h2>필수 검사</h2><div id="quiz"></div>
+<button class="primary" id="judge">근거와 대조</button>
+<div id="feedback" role="status"></div>
+<button id="useSample" class="primary" hidden>이 표본으로 요청 작성 →</button></article>
+</div></div>
+<h2>터미널에서도 확인하기</h2><pre># NOTICE-001 · 예약 시각과 공개 상태
 
 관리자는 예약 내용을 미리 확인합니다. 사용자는 공개된 공지만 읽습니다. 예약 시간이 되어도 미공개 상태라면 발송을 보류합니다. 공개와 예약 시각 두 조건을 모두 충족하면 발송합니다.
 
 가상 시각 10을 예약 시각으로 둡니다. 9에는 관리자 미리 보기만, 11에도 미공개면 같은 결과를 기대합니다. 11에 공개한 뒤에는 사용자 조회와 발송이 모두 허용됩니다. 실제 메시지는 보내지 않습니다.</pre><div class="snippet"><pre>python -B examples/platform/notice.py</pre><button class="copy">복사</button></div>
 <h2>결과 대조</h2>
-<p>원문과 검사별 증거를 별도로 대조합니다. 보고가 끝나도 필수 검사에 실패하면 해당 검사에 의존하는 작업만 보류합니다. 모의 증거로 실제 연동을 통과시킬 수 없습니다.</p></section>
+<p>보고가 끝나도 필수 검사에 실패하면 해당 검사에 의존하는 작업만 보류합니다. 모의 증거로 실제 연동을 통과시킬 수 없습니다.</p></section>
 <section id="execute"><div class="eyebrow">06 / 요청문 작성</div><h1>요청문 작성</h1>
-<p>작성한 값은 이 탭에서만 사용합니다. 복사 전 민감한 정보가 없는지 살펴보세요.</p>
+<p>입력한 대로 요청문이 바뀝니다. 대상을 확인하고 회차를 시작하면 7단계에서 결과를 기록할 수 있습니다. 실제 배정이나 전송은 하지 않습니다.</p>
 <p class="print-only">요청 ID와 원문, 이전 회차, 실행 모드, 검증 범위와 담당 대상을 기록하세요. 제외 조건과 종료점을 명시하고 게시 요청에는 대상과 승인 근거가 필요합니다. 입력한 내용은 인쇄에서 제외됩니다.</p>
+<div class="columns interactive">
 <form autocomplete="off" novalidate>
 <label>요청 ID<input id="request" placeholder="READ-003" maxlength="67"></label>
 <label>이전 회차 (선택)<input id="previous" placeholder="RUN-001"></label>
 <label class="wide">요청 원문<textarea id="original" rows="3" placeholder="대상과 확인할 내용을 적으세요."></textarea></label>
-<label>실행 모드<select id="mode"></select></label>
+<label class="wide">실행 모드<select id="mode"></select></label>
 <label>검증 범위<select id="scope"></select></label>
 <label>담당 선택<select id="assignment"></select></label>
 <fieldset class="wide"><legend>역할과 대상</legend><div id="targets"></div></fieldset>
+<label class="wide">인수 조건 · 한 줄에 하나씩<textarea rows="2" id="criteria">요청 범위와 결과 일치
+증거 확인</textarea></label>
 <label>제외 조건<input id="exclude" value="승인 범위 밖의 작업"></label>
 <label>종료점<input id="stop" value="결과와 증거 제출"></label>
 <div id="publication" class="wide" hidden><label>게시 대상과 게시 ID<input id="destination"></label><label>게시 승인 근거<input id="approval"></label></div>
-<div class="wide"><button class="primary" type="submit">요청문 만들기</button> <strong role="alert" id="error"></strong></div>
+<div class="wide"><button type="submit">요청문 확인</button> <strong role="alert" id="error"></strong></div>
 </form>
-<div id="preview" hidden><h2>요청문 미리 보기</h2><div class="snippet"><pre id="output"></pre><button class="copy">복사</button></div></div></section>
+<article class="preview"><small>실시간 미리 보기</small>
+<p id="hint">요청 ID와 원문을 입력하면 복사할 수 있습니다.</p>
+<div id="preview" hidden><div class="snippet"><pre id="output"></pre><button class="copy">복사</button></div>
+<div class="actions"><button id="download">요청서 .md</button><button class="primary" id="start">범위 확인 및 회차 시작 →</button></div>
+<p id="startNote"></p></div>
+<p id="dirty" hidden>진행 중인 회차의 입력이 바뀌었습니다. 이전 판정은 STALE로 남습니다.</p>
+</article></div></section>
 <section id="resume"><div class="eyebrow">07 / 재개·완료</div><h1>재개·완료</h1>
+<div class="interactive">
+<article id="empty"><h2>진행 중인 요청이 없습니다</h2><p>저장한 진행 파일을 불러오거나 새 요청을 시작하세요.</p><div class="actions"><a class="primary" href="#execute">요청 작성 →</a><a href="#pilot">실습 시작</a></div></article>
+<div id="session" hidden>
+<div class="heading"><strong id="sessionTitle"></strong><span id="state" class="tag"></span></div>
+<div id="timeline" class="tabs"></div>
+<div class="columns">
+<article><small id="owner"></small><h2 id="taskLabel"></h2>
+<div class="snippet"><pre id="taskText"></pre><button class="copy">복사</button></div>
+<button id="taskDownload">인계서 .md</button>
+<details><summary>원문과 인수 조건</summary><pre id="frozen"></pre></details>
+</article>
+<article><div id="record"></div><div id="decision" role="status"></div>
+<div class="actions"><button id="advance" class="primary"></button><a href="#manual">수동 인계</a></div></article>
+</div>
+<div class="actions bottom"><button id="reportDownload">회차 보고서 .md</button><button id="again">새 회차로 이어가기</button></div>
+</div><div id="history"></div></div>
 <h2>회차와 배정 구분</h2>
-<p>requests/&lt;ID&gt;/runs/RUN-NNN/ 아래에서 request.json의 원문·담당·허용 범위를 확인합니다. 업무 회차와 Orca 실행 묶음(run_id), 작업(task_id), 배정 시도(dispatch_id)를 따로 기록합니다.</p>
+<p>requests/&lt;ID&gt;/runs/RUN-NNN/ 아래에서 request.json의 원문·담당·허용 범위를 확인합니다. 업무 회차와 Orca 실행 묶음(run_id), 작업(task_id), 배정 시도(dispatch_id)를 따로 기록합니다. 브라우저 기록은 별도로 저장합니다.</p>
 <p>기존 Run을 확인하려면 아래 조회에서 실행 ID를 치환하세요. 결과 메시지와 현재 배정의 작업·시도 ID가 일치하는지 확인합니다.</p><div class="snippet"><pre>orca orchestration check --run &lt;run_id&gt;</pre><button class="copy">복사</button></div>
 <h2>완료 판정</h2>
 <p>report.json과 evidence.json을 대조하고 verification.json의 의존 항목을 읽으세요. PASS는 통과, FAIL은 실패, NOT_RUN은 미실행, STALE은 입력 변경으로 재확인이 필요한 상태입니다.</p>
 <p>보고를 받았어도 증거가 없거나 중복된 응답, 다른 회차는 거절합니다. 미해결 사유와 이전 회차를 새 요청에 명시하고 기존 결과를 보존하세요.</p></section>
 <section id="manual"><div class="eyebrow">08 / 수동·복구</div><h1>수동·복구</h1>
+<article class="interactive"><h2>수동 인계서 만들기</h2>
+<p>진행 중인 배정을 먼저 확인하세요. 상태를 모르면 조회 요청만 작성합니다.</p>
+<label>기존 작업 상태<select id="recovery"><option>상태 미확인</option><option>작업 중 또는 잠금 충돌</option><option>기존 작업 종료와 잠금 해제 확인</option></select></label>
+<label>상황과 확인 근거<textarea id="recoveryNote" rows="2" placeholder="중단한 단계, 잠금 소유자 또는 종료 확인 기록"></textarea></label>
+<div class="snippet"><pre id="manualText"></pre><button class="copy">복사</button></div>
+<div class="actions"><button id="manualDownload">수동 인계서 .md</button><a href="#resume">진행 상황으로 돌아가기 →</a></div></article>
 <h2>중복 실행 예방</h2>
 <p>먼저 진행 중인 Task와 Dispatch, 파일별 잠금 소유자를 확인하세요. 충돌하면 소유 ID와 대기 사유를 기록하세요. 남의 잠금을 해제하거나 자동 재시도하지 마세요. 이 통제는 같은 잠금 저장소를 쓰는 도구 안에서만 적용됩니다.</p>
 <div class="snippet"><pre>python -B tools/demo.py --case concurrency</pre><button class="copy">복사</button></div>
@@ -94,6 +185,6 @@ run_id / task_id / dispatch_id / 담당 / 승인 범위 / 인수 조건 / 증거
 <footer><a id="prev"></a><span id="progress"></span><a id="next"></a></footer>
 </main>
 </div>
-<script id="data" type="application/json">{"profile": {"roles": [{"description": "Planning [lead] · 요청 정리와 검증 · 모의 검토자", "modes": ["VERIFY_ONLY", "PLAN_ONLY", "FULL", "CUSTOM"], "targets": [{"alias": "reference", "path": "spec"}]}, {"description": "Contract [reader] · 공개 조건 검토 · 모의 검토자", "modes": ["VERIFY_ONLY", "PLAN_ONLY", "CONTRACT_ONLY", "DOCS_ONLY", "CUSTOM", "FULL"], "targets": [{"alias": "reference", "path": "spec"}]}, {"description": "Design [design] · 예약 화면 설계 · 모의 검토자", "modes": ["VERIFY_ONLY", "PLAN_ONLY", "DESIGN_ONLY", "CUSTOM", "FULL"], "targets": [{"alias": "reference", "path": "spec"}]}, {"description": "Web [web] · 관리자와 사용자 화면 · 모의 검토자", "modes": ["VERIFY_ONLY", "PLAN_ONLY", "IMPLEMENT_ONLY", "PUBLISH_ONLY", "CUSTOM", "FULL"], "targets": [{"alias": "user-web", "path": "user-web"}, {"alias": "admin-web", "path": "admin-web"}]}, {"description": "Platform [platform] · 접근과 회원 관리 · 모의 검토자", "modes": ["VERIFY_ONLY", "PLAN_ONLY", "IMPLEMENT_ONLY", "CUSTOM", "FULL"], "targets": [{"alias": "api-gateway", "path": "api-gateway"}, {"alias": "auth-api", "path": "auth-api"}, {"alias": "member-api", "path": "member-api"}, {"alias": "core-api", "path": "core-api"}]}, {"description": "Business [business] · 공지와 발송 처리 · 모의 검토자", "modes": ["VERIFY_ONLY", "PLAN_ONLY", "IMPLEMENT_ONLY", "CUSTOM", "FULL"], "targets": [{"alias": "notice-api", "path": "notice-api"}, {"alias": "notification-api", "path": "notification-api"}]}]}, "flow": {"modes": {"VERIFY_ONLY": "읽기 전용 검증. 파일 수정·자동 보완·게시 금지", "PLAN_ONLY": "계획과 초안까지만 작성. 파일 수정·실행·게시 금지", "CONTRACT_ONLY": "승인된 계약 범위만 검토", "DESIGN_ONLY": "승인된 설계 범위만 검토", "DOCS_ONLY": "승인된 문서만 편집", "IMPLEMENT_ONLY": "승인된 구현만 수행", "CUSTOM": "선택하고 승인한 항목만 수행", "FULL": "승인한 대상과 작업만 순서대로 진행", "PUBLISH_ONLY": "승인 근거와 대상이 일치하는 게시 요청만 작성"}, "scopes": ["문서", "화면", "문서와 화면 비교", "문서와 제품 비교", "요청서", "게시본"], "assignment": {"AUTO": "허용 대상 안에서 계획만 제안", "HYBRID": "선택 범위 안에서만 계획과 분담 제안", "MANUAL": "지정 대상만 사용"}}, "template": "# 요청 {id}\n이전 회차: {previous}\n원문: {text}\n실행 모드: {mode}\n검증 범위: {scope}\n배정 방식: {assignment}\n담당과 대상: {targets}\n제외 조건: {exclude}\n종료점: {stop}\n게시: {publish}\n검사 결과와 사유, 증거를 회차별로 남겨 주세요. 이 요청문 자체는 실행 승인이 아닙니다.", "idPattern": "[A-Z][A-Z0-9]{0,15}(?:-[A-Z0-9]{1,16}){1,3}", "roundPattern": "RUN-(?!000)[0-9]{3}"}</script>
+<script id="data" type="application/json">{"profile": {"roles": [{"name": "Planning", "id": "lead", "description": "Planning [lead] · 요청 정리와 검증 · 모의 검토자", "modes": ["VERIFY_ONLY", "PLAN_ONLY", "FULL", "CUSTOM"], "verifyScopes": ["요청서"], "targets": [{"alias": "reference", "path": "spec"}]}, {"name": "Contract", "id": "reader", "description": "Contract [reader] · 공개 조건 검토 · 모의 검토자", "modes": ["VERIFY_ONLY", "PLAN_ONLY", "CONTRACT_ONLY", "DOCS_ONLY", "CUSTOM", "FULL"], "verifyScopes": ["문서", "문서와 화면 비교", "문서와 제품 비교", "게시본"], "targets": [{"alias": "reference", "path": "spec"}]}, {"name": "Design", "id": "design", "description": "Design [design] · 예약 화면 설계 · 모의 검토자", "modes": ["VERIFY_ONLY", "PLAN_ONLY", "DESIGN_ONLY", "CUSTOM", "FULL"], "verifyScopes": ["화면", "문서와 화면 비교", "게시본"], "targets": [{"alias": "reference", "path": "spec"}]}, {"name": "Web", "id": "web", "description": "Web [web] · 관리자와 사용자 화면 · 모의 검토자", "modes": ["VERIFY_ONLY", "PLAN_ONLY", "IMPLEMENT_ONLY", "PUBLISH_ONLY", "CUSTOM", "FULL"], "verifyScopes": ["화면", "문서와 제품 비교", "게시본"], "targets": [{"alias": "user-web", "path": "user-web"}, {"alias": "admin-web", "path": "admin-web"}]}, {"name": "Platform", "id": "platform", "description": "Platform [platform] · 접근과 회원 관리 · 모의 검토자", "modes": ["VERIFY_ONLY", "PLAN_ONLY", "IMPLEMENT_ONLY", "CUSTOM", "FULL"], "verifyScopes": ["문서와 제품 비교"], "targets": [{"alias": "api-gateway", "path": "api-gateway"}, {"alias": "auth-api", "path": "auth-api"}, {"alias": "member-api", "path": "member-api"}, {"alias": "core-api", "path": "core-api"}]}, {"name": "Business", "id": "business", "description": "Business [business] · 공지와 발송 처리 · 모의 검토자", "modes": ["VERIFY_ONLY", "PLAN_ONLY", "IMPLEMENT_ONLY", "CUSTOM", "FULL"], "verifyScopes": ["문서와 제품 비교"], "targets": [{"alias": "notice-api", "path": "notice-api"}, {"alias": "notification-api", "path": "notification-api"}]}]}, "sequence": {"prepare": "lead", "review": "reader", "verify": "lead"}, "samples": [{"id": "NOTICE-001", "title": "예약 시각 10 · 현재 9 · 미공개", "text": "예약 시각 10 · 현재 9 · 미공개 · 관리자 미리 보기, 사용자 조회, 알림 발송의 허용 여부를 확인해 주세요.", "checks": [{"name": "관리자 조회", "status": "PASS", "reason": "허용 · 예약 내용을 확인할 수 있음", "answer": "허용"}, {"name": "사용자 조회", "status": "PASS", "reason": "차단 · 미공개 상태로 보류", "answer": "차단"}, {"name": "알림 발송", "status": "PASS", "reason": "차단 · 미공개 상태로 보류", "answer": "차단"}]}, {"id": "NOTICE-001", "title": "예약 시각 10 · 현재 11 · 미공개", "text": "예약 시각 10 · 현재 11 · 미공개 · 관리자 미리 보기, 사용자 조회, 알림 발송의 허용 여부를 확인해 주세요.", "checks": [{"name": "관리자 조회", "status": "PASS", "reason": "허용 · 예약 내용을 확인할 수 있음", "answer": "허용"}, {"name": "사용자 조회", "status": "PASS", "reason": "차단 · 미공개 상태로 보류", "answer": "차단"}, {"name": "알림 발송", "status": "PASS", "reason": "차단 · 미공개 상태로 보류", "answer": "차단"}]}, {"id": "NOTICE-001", "title": "예약 시각 10 · 현재 11 · 공개", "text": "예약 시각 10 · 현재 11 · 공개 · 관리자 미리 보기, 사용자 조회, 알림 발송의 허용 여부를 확인해 주세요.", "checks": [{"name": "관리자 조회", "status": "PASS", "reason": "허용 · 예약 내용을 확인할 수 있음", "answer": "허용"}, {"name": "사용자 조회", "status": "PASS", "reason": "허용 · 예약 시각이 지났고 공개됨", "answer": "허용"}, {"name": "알림 발송", "status": "PASS", "reason": "허용 · 예약 시각이 지났고 공개됨", "answer": "허용"}]}], "dispatch": "# {id} · {round} · {step}\n담당: {role}\n대상: {target}\n작업 지시: {instruction}\n앞 단계의 근거: {prior}\n결과를 회신할 때 요청 ID와 회차, 검사별 판정과 사유, 증거 위치를 함께 적어 주세요. 미실행은 NOT_RUN으로 남겨 주세요.", "flow": {"modes": {"VERIFY_ONLY": "읽기 전용 검증. 파일 수정·자동 보완·게시 금지", "PLAN_ONLY": "계획과 초안까지만 작성. 파일 수정·실행·게시 금지", "CONTRACT_ONLY": "승인된 계약 범위만 검토", "DESIGN_ONLY": "승인된 설계 범위만 검토", "DOCS_ONLY": "승인된 문서만 편집", "IMPLEMENT_ONLY": "승인된 구현만 수행", "CUSTOM": "선택하고 승인한 항목만 수행", "FULL": "승인한 대상과 작업만 순서대로 진행", "PUBLISH_ONLY": "승인 근거와 대상이 일치하는 게시 요청만 작성"}, "scopes": ["문서", "화면", "문서와 화면 비교", "문서와 제품 비교", "요청서", "게시본"], "assignment": {"AUTO": "허용 대상 안에서 계획만 제안", "HYBRID": "선택 범위 안에서만 계획과 분담 제안", "MANUAL": "지정 대상만 사용"}}, "template": "# 요청 {id}\n이전 회차: {previous}\n원문: {text}\n실행 모드: {mode}\n검증 범위: {scope}\n배정 방식: {assignment}\n담당과 대상: {targets}\n제외 조건: {exclude}\n종료점: {stop}\n게시: {publish}\n검사 결과와 사유, 증거를 회차별로 남겨 주세요. 이 요청문 자체는 실행 승인이 아닙니다.", "idPattern": "[A-Z][A-Z0-9]{0,15}(?:-[A-Z0-9]{1,16}){1,3}", "roundPattern": "RUN-(?!000)[0-9]{3}"}</script>
 </body>
 </html>
