@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>@@TITLE@@ · Orca 가이드</title>
+<link rel="stylesheet" href="@@BASE@@assets/style.css">
+<script defer src="@@BASE@@assets/app.js"></script>
+</head>
+<body>
+<header><div class="bar"><a class="logo" href="#projects"><span>◒</span> Orca <small>오케스트레이션 가이드</small></a>
+<button id="print">가이드 인쇄</button></div></header>
+<div class="layout">
+<aside><div class="eyebrow">시작 안내</div><nav>@@NAV@@</nav>@@OTHER@@</aside>
+<main>@@STEPS@@
+<footer><a id="prev"></a><span id="progress"></span><a id="next"></a></footer>
+</main>
+</div>
+<script id="data" type="application/json">@@DATA@@</script>
+</body>
+</html>

@@ -1,2 +1,78 @@
 # orca-orchestration-template
+
 ORCA 오케스트레이션 템플릿
+
+문서 한 건을 맡기고, 보고서와 실제 문단을 대조하는 방법을 연습합니다. **Python 3.10 이상**의 표준 라이브러리만 사용합니다. 첫 실습에는 Orca 설치, 계정, 네트워크, AI 모델, 운영 DB가 필요하지 않습니다.
+
+1. [가이드 열기](docs/index.html) — 내려받은 폴더에서 `docs/index.html`을 브라우저로 여세요. **실습 바로 보기**를 누르면 연결 단계를 건너뜁니다.
+2. 저장소 루트에서 다음 명령을 실행하세요.
+
+```sh
+python -B tools/demo.py --case handoff
+```
+
+| 예제 문서 | 사용 방법 절에서 확인할 결과 | 다음 인계 |
+| --- | --- | --- |
+| complete.md | 1문단 실행 명령 PASS, 2문단 기대 결과 PASS | 가능 |
+| missing.md | 1문단 실행 명령 PASS, 기대 결과 FAIL | 보류 |
+
+두 보고서 모두 열람할 수 있습니다. **원본 변경 0건**과 **모의 실습 완료**가 나오면 성공입니다. 결함 표본의 다른 절에 있는 기대 결과는 인정하지 않습니다. 두 표본을 한 건씩 검토하며 문서 안의 명령은 실행하지 않습니다. 기록을 남길 수 있도록 저장소에 쓰기 권한이 필요합니다.
+
+## 처음 맡기는 순서
+
+Planning이 원문과 인수 조건을 정리합니다. Contract가 문서를 읽고 결과와 문단을 기록합니다. Planning은 원문을 다시 열어 결과와 대조합니다. 실제로 검증을 맡길 때는 새 대화를 열고 원문, 허용 범위와 증거를 전달하세요. 모의 실습만으로 대화 분리나 실제 연동을 확인할 수 없습니다.
+
+Claude에 맡길 때는 [기본 지침](rules/common.md)부터 다음 순서로 읽게 하세요.
+
+1. [범위](rules/scope.md), [인계](rules/handoff.md), [승인](rules/approval.md), [복구](rules/recovery.md)
+2. [기본 프로필](config/profiles/minimal.json), [실행 순서](config/workflow.json), [완료 조건](config/gates.json), [결과 형식](config/result.schema.json)
+3. [빠른 명령](commands/quick.md)과 [계획](templates/plan.md) · [요청](templates/request.md) · [결과](templates/result.md) · [검증](templates/verify.md) · [인계](templates/handoff.md) 양식
+4. 해당 회차의 원문, 검사 기준과 증거. 이전 대화의 완료 문구만으로 진행하지 마세요.
+
+## 내 프로젝트에 맞추기
+
+- 프로필의 roles에서 id, name, scope, executor, targets, modes를 수정합니다. targets의 alias는 저장소 별칭이고 path는 허용 상대 경로입니다. 한 역할에 대상을 더하거나 같은 폴더를 여러 역할이 공유할 수 있습니다. 연결 정보와 비밀값은 공개 프로필에 넣지 마세요.
+- workflow의 sequence에서 role은 roles의 0부터 시작하는 위치입니다. 기본 검토는 review 역할의 첫 대상 폴더에서 samples 두 파일을 읽습니다. 공개 표본은 examples/minimal 아래에 유지하고 실제 프로젝트 대상은 별도로 추가하세요. 공개 표본을 교체하려면 생성기의 파일 허용 목록과 검사 기대값도 함께 검토하세요.
+- 검사는 Markdown 2단계 제목 아래에서 항목명과 콜론 뒤에 내용이 있는 문단을 찾습니다. gates에서 section, required와 후속 작업별 dependencies를 함께 조정하세요.
+- [요청문 작성](docs/index.html#execute)에서 VERIFY_ONLY는 읽기 전용, PLAN_ONLY는 계획과 초안까지입니다. AUTO는 계획 제안, HYBRID는 선택 범위 내 분담, MANUAL은 지정 대상에 한정됩니다. 모드를 바꾸면 대상과 검증 범위를 다시 정하세요. FULL도 승인된 범위만 다루며 PUBLISH_ONLY는 게시 대상과 승인 근거를 요구합니다. 어떤 모드도 실제 작업이나 게시를 시작하지 않습니다.
+- 선택한 프로필의 지원 모드만 표시됩니다. [선택 예제](examples/)의 platform 폴더가 있으면 가이드 첫 단계에서 확장 프로필을 열 수 있습니다. 실제 저장소를 받지 않아도 됩니다. 이 폴더를 제외한 사본에서는 아래 명령으로 가이드를 다시 만드세요.
+
+### 원본을 고치고 가이드 갱신하기
+
+예를 들어 `commands/quick.md`의 검토 문장에 “문단 번호도 포함해 주세요”를 추가하세요. `{role}`, `{scope}`, `{targets}`는 프로필 값으로 채워집니다. 아래 첫 명령으로 실행 도구의 문장을 확인하고 가이드도 갱신하세요.
+
+```sh
+python -B tools/demo.py --case commands
+python -B tools/build_docs.py
+python -B tools/build_docs.py --check
+```
+
+수정 직후 생성 전에 검사하면 불일치가 나와야 합니다. 생성 후에는 “가이드 일치”가 나옵니다. 검사만 실행하면 임시 폴더에서 생성하고 누락·차이·불필요한 파일을 보고합니다. 알 수 없는 추가 파일은 직접 검토하세요. 원본은 guide/index.template.html, guide/steps, guide/app.js, guide/style.css, guide/images와 공개 설정·명령·양식·표본입니다. Git에는 원본과 생성한 docs 전체를 함께 보관합니다. 화면과 역할을 바꿀 때 그림과 대체 텍스트도 대조하세요.
+
+## 회차와 복구
+
+`requests/<ID>/runs/RUN-NNN/`의 request.json은 원문·요청문·대상·허용 변경·인수 조건, report.json은 보고 완료와 개별 검사, evidence.json은 근거, verification.json은 대조 결과와 후속 작업별 보류 사유입니다. 요청 ID는 READ-001처럼 대문자로 시작하고 숫자나 대문자로 된 그룹을 하이픈으로 연결합니다. 회차는 RUN-001부터 RUN-999까지입니다.
+
+```sh
+python -B tools/demo.py --case recheck --request-id READ-001 --round RUN-001
+python -B tools/demo.py --case concurrency
+```
+
+재검사는 기존 결과를 보존하고 별도 recheck 파일을 만듭니다. PASS만 통과입니다. FAIL은 실패, NOT_RUN은 미실행, STALE은 입력 변경을 뜻합니다. 원문이나 문서가 달라졌다면 새 회차에서 다시 확인하세요. 같은 결과를 중복 제출하지 마세요. 실제 게시를 검토할 때는 승인 기록과 게시 ID, 대상과 파일 지문을 모두 대조하세요.
+
+동시성 실습은 임시 폴더에서 별칭을 실제 경로로 바꾸고 정규화한 후 SQLite 고유 키로 파일을 선점합니다. 독립 경로는 각각 쓰고 같은 경로에서는 소유자와 대기 사유를 보여 줍니다. 같은 잠금 저장소를 사용하는 도구에만 적용됩니다. 직접 편집이나 다른 프로그램의 쓰기를 막지 않습니다. 소유자를 확인하기 전에 잠금을 해제하거나 재시도하지 마세요.
+
+## 선택 사항인 Orca 연결
+
+[공식 CLI](https://orca.dev/docs/cli/overview)와 [Orchestration](https://orca.dev/docs/cli/orchestration)의 조회 절차를 [연결 확인](docs/index.html#connect)에 정리했습니다. 특정 설치 버전에서의 호환성은 미확인입니다. 설치한 환경에서 도움말로 지원 명령을 먼저 확인하고 버전과 상태를 기록하세요. [Worktrees](https://orca.dev/docs/model/worktrees)와 [Multi-repo](https://orca.dev/docs/model/multi-repo-projects)를 참고해 작업 공간 ID, 실제 폴더와 구성원별 경로를 대조하세요.
+
+1. config/local.example.json을 config/local.json으로 복사하세요. version에 설치 버전, workspaces에 별칭별 절대 폴더, selectors에 별칭별 고유 작업 공간 ID, executors에 역할 ID별 실행자를 기록하세요. 실제 연결값은 이 파일에서만 읽습니다.
+2. `python -B tools/demo.py --case connection`은 로컬 상태만 안내합니다. 실시간 목록을 가져오지 않으므로 자동 배정을 보류합니다. 연결 불가, 빈 값, 중복 후보, 실행자나 경로 불일치도 보류 사유입니다.
+3. 기존 Run의 run_id, Task의 task_id, 배정 시도의 dispatch_id를 업무 회차와 구분해 기록하세요. 가이드의 상태 조회로 결과를 회수하고 현재 배정과 응답 ID를 맞춥니다. 모의 식별자는 MOCK으로 시작합니다. 상태가 불분명하면 추가 실행을 멈추고 [수동 인계](docs/index.html#manual)로 같은 검사를 적용하세요.
+
+## 자체 검사와 공개 준비
+
+- `python -B tests/acceptance.py`는 임시 사본에서 정상·결함, 두 프로세스의 충돌, 선택 예제, 승인과 생성 결과를 검사합니다.
+- 설치된 AgentBrowserRuntime과 Node가 있는 환경에서는 `node tests/browser.cjs`로 생성본을 전용 Linux Chromium 컨텍스트에서 검사합니다. 환경 변수 CHECK_VARIANT_BROWSER를 1로 설정한 뒤 Python 검사도 실행하면 변경 사본의 요청문까지 확인합니다. 실행할 수 없는 검사는 NOT_RUN으로 남기세요.
+- 공개 전에는 로컬 설정, 이력, 로그, 자격 증명과 출력이 Git 대상에서 빠졌는지 확인하세요. 소유자가 라이선스와 공개 범위를 결정한 뒤 공개할 원본과 docs를 기본 브랜치에 함께 반영하세요.
+- GitHub의 저장소 설정에서 **Pages → Deploy from a branch → 기본 브랜치 → /docs → Save** 순으로 설정하세요. 생성된 주소에서 기본·선택 링크와 복사를 확인한 다음 **Settings → General → Template repository**를 선택하세요. 공개와 원격 설정은 이 실습에서 수행하지 않습니다.

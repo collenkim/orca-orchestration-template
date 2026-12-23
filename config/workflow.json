@@ -1,0 +1,43 @@
+{
+  "sequence": [
+    {
+      "action": "prepare",
+      "role": 0,
+      "label": "요청 정리"
+    },
+    {
+      "action": "review",
+      "role": 1,
+      "label": "문서 검토"
+    },
+    {
+      "action": "verify",
+      "role": 0,
+      "label": "증거 대조"
+    }
+  ],
+  "modes": {
+    "VERIFY_ONLY": "읽기 전용 검증. 파일 수정·자동 보완·게시 금지",
+    "PLAN_ONLY": "계획과 초안까지만 작성. 파일 수정·실행·게시 금지",
+    "CONTRACT_ONLY": "승인된 계약 범위만 검토",
+    "DESIGN_ONLY": "승인된 설계 범위만 검토",
+    "DOCS_ONLY": "승인된 문서만 편집",
+    "IMPLEMENT_ONLY": "승인된 구현만 수행",
+    "CUSTOM": "선택하고 승인한 항목만 수행",
+    "FULL": "승인한 대상과 작업만 순서대로 진행",
+    "PUBLISH_ONLY": "승인 근거와 대상이 일치하는 게시 요청만 작성"
+  },
+  "scopes": [
+    "문서",
+    "화면",
+    "문서와 화면 비교",
+    "문서와 제품 비교",
+    "요청서",
+    "게시본"
+  ],
+  "assignment": {
+    "AUTO": "허용 대상 안에서 계획만 제안",
+    "HYBRID": "선택 범위 안에서만 계획과 분담 제안",
+    "MANUAL": "지정 대상만 사용"
+  }
+}

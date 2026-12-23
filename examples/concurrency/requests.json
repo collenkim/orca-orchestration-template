@@ -1,0 +1,23 @@
+{
+  "aliases": {
+    "one": "work",
+    "two": "work/."
+  },
+  "jobs": [
+    [
+      "WRITE-A",
+      "one",
+      "brief.md"
+    ],
+    [
+      "WRITE-B",
+      "two",
+      "other.md"
+    ],
+    [
+      "WRITE-C",
+      "two",
+      "./brief.md"
+    ]
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "title": "공지와 알림의 공개 시점",
+  "roles": [
+    {
+      "id": "lead",
+      "name": "Planning",
+      "scope": "요청 정리와 검증",
+      "executor": "모의 검토자",
+      "targets": [
+        {
+          "alias": "reference",
+          "path": "spec"
+        }
+      ],
+      "modes": [
+        "VERIFY_ONLY",
+        "PLAN_ONLY",
+        "FULL",
+        "CUSTOM"
+      ]
+    },
+    {
+      "id": "reader",
+      "name": "Contract",
+      "scope": "공개 조건 검토",
+      "executor": "모의 검토자",
+      "targets": [
+        {
+          "alias": "reference",
+          "path": "spec"
+        }
+      ],
+      "modes": [
+        "VERIFY_ONLY",
+        "PLAN_ONLY",
+        "CONTRACT_ONLY",
+        "DOCS_ONLY",
+        "CUSTOM",
+        "FULL"
+      ]
+    },
+    {
+      "id": "design",
+      "name": "Design",
+      "scope": "예약 화면 설계",
+      "executor": "모의 검토자",
+      "targets": [
+        {
+          "alias": "reference",
+          "path": "spec"
+        }
+      ],
+      "modes": [
+        "VERIFY_ONLY",
+        "PLAN_ONLY",
+        "DESIGN_ONLY",
+        "CUSTOM",
+        "FULL"
+      ]
+    },
+    {
+      "id": "web",
+      "name": "Web",
+      "scope": "관리자와 사용자 화면",
+      "executor": "모의 검토자",
+      "targets": [
+        {
+          "alias": "user-web",
+          "path": "user-web"
+        },
+        {
+          "alias": "admin-web",
+          "path": "admin-web"
+        }
+      ],
+      "modes": [
+        "VERIFY_ONLY",
+        "PLAN_ONLY",
+        "IMPLEMENT_ONLY",
+        "PUBLISH_ONLY",
+        "CUSTOM",
+        "FULL"
+      ]
+    },
+    {
+      "id": "platform",
+      "name": "Platform",
+      "scope": "접근과 회원 관리",
+      "executor": "모의 검토자",
+      "targets": [
+        {
+          "alias": "api-gateway",
+          "path": "api-gateway"
+        },
+        {
+          "alias": "auth-api",
+          "path": "auth-api"
+        },
+        {
+          "alias": "member-api",
+          "path": "member-api"
+        },
+        {
+          "alias": "core-api",
+          "path": "core-api"
+        }
+      ],
+      "modes": [
+        "VERIFY_ONLY",
+        "PLAN_ONLY",
+        "IMPLEMENT_ONLY",
+        "CUSTOM",
+        "FULL"
+      ]
+    },
+    {
+      "id": "business",
+      "name": "Business",
+      "scope": "공지와 발송 처리",
+      "executor": "모의 검토자",
+      "targets": [
+        {
+          "alias": "notice-api",
+          "path": "notice-api"
+        },
+        {
+          "alias": "notification-api",
+          "path": "notification-api"
+        }
+      ],
+      "modes": [
+        "VERIFY_ONLY",
+        "PLAN_ONLY",
+        "IMPLEMENT_ONLY",
+        "CUSTOM",
+        "FULL"
+      ]
+    }
+  ]
+}

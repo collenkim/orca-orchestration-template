@@ -1,0 +1,41 @@
+{
+  "title": "문서 한 건 검토",
+  "roles": [
+    {
+      "id": "lead",
+      "name": "Planning",
+      "scope": "요청 정리와 증거 대조",
+      "executor": "모의 검토자",
+      "targets": [
+        {
+          "alias": "sample",
+          "path": "examples/minimal"
+        }
+      ],
+      "modes": [
+        "VERIFY_ONLY",
+        "PLAN_ONLY"
+      ]
+    },
+    {
+      "id": "reader",
+      "name": "Contract",
+      "scope": "문서의 사용 방법 검토",
+      "executor": "모의 검토자",
+      "targets": [
+        {
+          "alias": "sample",
+          "path": "examples/minimal"
+        }
+      ],
+      "modes": [
+        "VERIFY_ONLY",
+        "PLAN_ONLY"
+      ]
+    }
+  ],
+  "samples": [
+    "complete.md",
+    "missing.md"
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "request_id",
+    "round",
+    "run_id",
+    "task_id",
+    "dispatch_id",
+    "role",
+    "mock",
+    "report_complete",
+    "changes",
+    "checks",
+    "input_hash",
+    "evidence_hash"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string"
+    },
+    "round": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "dispatch_id": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string"
+    },
+    "mock": {
+      "type": "boolean"
+    },
+    "report_complete": {
+      "type": "boolean"
+    },
+    "changes": {
+      "type": "array"
+    },
+    "checks": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "status",
+          "reason"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "NOT_RUN",
+              "STALE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "input_hash": {
+      "type": "string"
+    },
+    "evidence_hash": {
+      "type": "string"
+    }
+  }
+}
