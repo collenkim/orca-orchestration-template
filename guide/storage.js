@@ -21,8 +21,9 @@ $('save').onclick=()=>{
   $('notice').textContent='진행 파일에 요청과 증거가 포함됩니다. 비공개로 보관하세요.';
 };
 $('load').onclick=()=>$('stateFile').click();
-function requireValid(ok) {
-  if (!ok) throw Error('진행 파일 형식이나 프로필이 일치하지 않습니다.');
+class ProgressError extends Error {}
+function requireValid(ok, message='진행 파일의 항목과 저장 형식을 확인하세요.') {
+  if (!ok) throw new ProgressError(message);
 }
 const position = (i,items)=>Number.isInteger(i) && i>=0 && i<items.length;
 function checkFields(d) {
@@ -39,8 +40,10 @@ function checkFields(d) {
   }
 }
 function parseProgress(saved) {
-  requireValid(saved.version===1 && JSON.stringify(saved.profile)===JSON.stringify(profile.roles.map(r=>r.id))
-    && sections.some(s=>s.id===saved.step) && position(saved.sampleIndex,samples)
+  requireValid(saved?.version===1,'저장 버전이 맞지 않습니다. 이 안내서에서 저장한 진행 JSON을 선택하세요.');
+  requireValid(JSON.stringify(saved.profile)===JSON.stringify(profile.roles.map(r=>r.id)),
+    '역할 구성이 다릅니다. 파일을 저장한 프로필의 안내서에서 여세요.');
+  requireValid(sections.some(s=>s.id===saved.step) && position(saved.sampleIndex,samples)
     && position(saved.roleIndex,profile.roles) && position(saved.recovery,$('recovery').options)
     && typeof saved.note==='string' && Array.isArray(saved.connection)
     && saved.connection.length===all('#connection input').length && saved.connection.every(c=>typeof c==='boolean'));
@@ -52,11 +55,14 @@ function parseProgress(saved) {
     typeof h.text==='string' && new RegExp('^'+data.idPattern+'$').test(h.id)
     && new RegExp('^'+data.roundPattern+'$').test(h.round)));
   const s = saved.session;
-  if (!s) return null;
+  if (s===null) return null;
+  requireValid(s && typeof s==='object' && !Array.isArray(s),
+    '회차 기록을 읽을 수 없습니다. 진행 저장으로 내려받은 원본 파일을 선택하세요.');
   checkFields(s.fields);
   const fresh = createSession(s.fields);
-  requireValid(s.round===nextRound(s.fields.previous) && fresh.text===s.text
-    && position(s.index,fresh.tasks) && typeof s.stale==='boolean' && typeof s.done==='boolean'
+  requireValid(s.round===nextRound(s.fields.previous),'회차 정보가 맞지 않습니다. 이전에 저장한 진행 파일을 확인하세요.');
+  requireValid(fresh.text===s.text,'저장된 요청문과 입력이 다릅니다. 저장 당시의 안내서와 원래 진행 파일을 확인하세요.');
+  requireValid(position(s.index,fresh.tasks) && typeof s.stale==='boolean' && typeof s.done==='boolean'
     && Array.isArray(s.records) && s.records.length===fresh.tasks.length);
   const sample = samples[s.fields.linked];
   s.records.forEach((r,i)=>{
@@ -100,8 +106,11 @@ $('stateFile').onchange=async event=>{
     history.pushState(null,'','#'+saved.step);
     navigate();
     $('notice').textContent='진행 파일을 불러왔습니다. 완료 전 증거를 다시 대조하세요.';
-  } catch {
-    $('notice').textContent='불러오기 실패 · 파일 형식, 역할 설정과 저장된 판정을 확인하세요.';
+  } catch (error) {
+    const help = error instanceof ProgressError ? error.message : error instanceof SyntaxError ?
+      'JSON을 읽을 수 없습니다. 회차 보고서 대신 진행 저장으로 내려받은 파일을 선택하세요.' :
+      '입력 항목과 저장된 판정을 확인하고 원래 진행 파일로 다시 시도하세요.';
+    $('notice').textContent='불러오기 실패 · '+help;
   }
 };
 

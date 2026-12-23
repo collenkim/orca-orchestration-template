@@ -187,22 +187,33 @@ class Checks(unittest.TestCase):
     def test_07_connection(self):
         role = self.data["profile"]["roles"][1]
         self.assertIn("불완전",control.connection(role))
+        self.assertIn("config/local.example.json",control.connection(role))
         self.assertIn("수동 검토 가능",self.cli("tools/demo.py","--case","connection"))
         cfg = self.base / "config/local.json"
         local = dict(version="test",workspaces={"sample":str(self.base)},selectors={"sample":""},
                      executors={"reader":"mock"})
         handoff.write(cfg,local)
         self.assertIn("연결",control.connection(role))
+        self.assertIn("selectors.sample",control.connection(role))
         w = dict(id="W",path=str(self.base))
         inventory = dict(version="test",workspaces=[w,w],executors=["mock"])
         self.assertIn("미지정",control.connection(role,inventory))
         local["selectors"]["sample"]="W"
         cfg.write_text(json.dumps(local))
+        self.assertIn("목록 미확인",control.connection(role))
+        self.assertIn("버전 불일치",control.connection(role,dict(inventory,version="other")))
+        self.assertIn("executors.reader",control.connection(role,dict(inventory,executors=[])))
+        self.assertIn("0개",control.connection(role,dict(inventory,workspaces=[])))
+        self.assertIn("2개",control.connection(role,inventory))
         self.assertIn("모호",control.connection(role,inventory))
         inventory["workspaces"].pop()
         self.assertIn("대조 완료",control.connection(role,inventory))
         w["path"]=str(self.base/"config")
         self.assertIn("폴더 불일치",control.connection(role,inventory))
+        cfg.write_text(json.dumps(dict(local,workspaces={"sample":"PRIVATE-RELATIVE"})))
+        result = control.connection(role)
+        self.assertIn("workspaces.sample",result)
+        self.assertNotIn("PRIVATE-RELATIVE",result)
 
     def test_08_publish(self):
         run, report = self.fixture()

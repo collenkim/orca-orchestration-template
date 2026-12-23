@@ -55,8 +55,8 @@ all('[data-role]').forEach(b => b.onclick = () => selectRole(Number(b.dataset.ro
 $('own').onclick = () => location.hash = 'execute';
 $('print').onclick = () => window.print();
 $('connection').onchange = () => {
-  const missing = all('#connection input:not(:checked)').length;
-  $('connectionResult').textContent = missing ? '미확인 ' + missing + '건 · 자동 배정 보류'
+  const missing = all('#connection input:not(:checked)');
+  $('connectionResult').textContent = missing.length ? '미확인 ' + missing.length + '건 · 자동 배정 보류 · 다음 확인 — ' + missing[0].parentElement.textContent.trim()
     : '사용자 점검 완료 · 실제 연결과 실행 승인은 별도로 확인하세요.';
 };
 
@@ -158,7 +158,9 @@ function resetMode() {
   resetTargets();
 }
 function draft() {
-  return {...Object.fromEntries(fieldIds.map(id=>[id,value(id)])), linked,
+  // 인수 조건은 빈 줄을 보존해야 저장 후에도 입력창과 오류의 행 번호가 일치한다.
+  const fields = Object.fromEntries(fieldIds.map(id=>[id,id==='criteria' ? $(id).value : value(id)]));
+  return {...fields, linked,
     picked:all('#targets input:checked').map(c=>Number(c.value))};
 }
 function restore(fields) {
@@ -173,22 +175,36 @@ function restore(fields) {
 function conditions(item) {
   return item.checks.map(c=>c.name).join('\n');
 }
+function invalidField(field, message) {
+  throw Object.assign(new Error(message), {field});
+}
 function compose(d) {
   const {mode,assignment,scope,previous,request:id} = d;
   const matches = (pattern,text) => new RegExp('^(?:'+pattern+')$').test(text);
-  if (!matches(data.idPattern,id)) throw Error('요청 ID는 READ-003처럼 대문자·숫자와 하이픈으로 입력하세요.');
-  if (previous && !matches(data.roundPattern,previous)) throw Error('이전 회차는 RUN-001부터 RUN-999까지입니다.');
-  if (!d.original || !d.exclude || !d.stop || !d.criteria) throw Error('원문, 인수 조건, 제외 조건과 종료점을 입력하세요.');
+  if (!matches(data.idPattern,id)) invalidField('request','요청 ID는 READ-003처럼 대문자·숫자와 하이픈으로 입력하세요.');
+  if (previous && !matches(data.roundPattern,previous)) invalidField('previous','이전 회차는 RUN-001부터 RUN-999까지입니다.');
+  for (const [field,label] of [['original','요청 원문'],['criteria','인수 조건'],['exclude','제외 조건'],['stop','종료점']]) {
+    if (!d[field].trim()) invalidField(field,label+' 항목을 입력하세요.');
+  }
   if (!Object.hasOwn(flow.modes,mode) || !Object.hasOwn(flow.assignment,assignment)
     || !flow.scopes.includes(scope)) throw Error('지원하지 않는 선택입니다.');
   const available = choices(mode,scope);
   const targets = assignment === 'AUTO' ? available : d.picked.map(i=>available[i]);
-  if (!targets.length || !targets.every(Boolean)) throw Error('담당과 대상을 선택하세요.');
-  const checks = d.criteria.split('\n').map(s=>s.trim()).filter(Boolean);
-  if (new Set(checks).size !== checks.length) throw Error('인수 조건을 중복 없이 입력하세요.');
+  if (!targets.length || !targets.every(Boolean)) invalidField('assignment','담당과 대상을 선택하세요. 역할과 대상에서 하나 이상 체크하세요.');
+  const seen = new Map(), checks = [];
+  d.criteria.split('\n').forEach((line,i) => {
+    const check = line.trim();
+    if (!check) return;
+    const key = check.normalize('NFC');
+    if (seen.has(key)) invalidField('criteria','인수 조건 '+seen.get(key)+'행과 '+(i+1)+'행이 중복됩니다. 한 항목만 남기세요.');
+    seen.set(key,i+1);
+    checks.push(check);
+  });
   let publish = '게시 금지';
   if (mode === 'PUBLISH_ONLY') {
-    if (scope !== '게시본' || !d.destination || !d.approval) throw Error('게시 대상과 승인 근거가 필요합니다.');
+    if (scope !== '게시본') invalidField('scope','검증 범위에서 게시본을 선택하세요.');
+    if (!d.destination) invalidField('destination','게시 승인 기록에 적힌 대상과 게시 ID를 입력하세요.');
+    if (!d.approval) invalidField('approval','게시 승인 근거를 입력하세요.');
     publish = d.destination + ' / 근거 ' + d.approval;
   }
   const fields = {
@@ -200,6 +216,10 @@ function compose(d) {
   return {text,targets,checks};
 }
 function clearPreview() {
+  for (const field of all('#execute [aria-invalid]')) {
+    field.removeAttribute('aria-invalid');
+    field.removeAttribute('aria-describedby');
+  }
   $('preview').hidden = true;
   $('output').textContent = $('error').textContent = '';
   $('hint').hidden = false;
@@ -216,7 +236,15 @@ function preview(strict=false) {
       '허용 대상 안에서 분담을 제안합니다. 직접 고르려면 MANUAL로 바꾸세요.' : '선택한 대상만 검토합니다.';
   } catch (error) {
     $('hint').textContent = error.message;
-    if (strict) $('error').textContent = error.message;
+    if (strict) {
+      $('error').textContent = error.message;
+      if (error.field) {
+        const field = $(error.field);
+        field.setAttribute('aria-invalid','true');
+        field.setAttribute('aria-describedby','error');
+        field.focus();
+      }
+    }
   }
 }
 function edited(event) {
@@ -550,8 +578,9 @@ $('save').onclick=()=>{
   $('notice').textContent='진행 파일에 요청과 증거가 포함됩니다. 비공개로 보관하세요.';
 };
 $('load').onclick=()=>$('stateFile').click();
-function requireValid(ok) {
-  if (!ok) throw Error('진행 파일 형식이나 프로필이 일치하지 않습니다.');
+class ProgressError extends Error {}
+function requireValid(ok, message='진행 파일의 항목과 저장 형식을 확인하세요.') {
+  if (!ok) throw new ProgressError(message);
 }
 const position = (i,items)=>Number.isInteger(i) && i>=0 && i<items.length;
 function checkFields(d) {
@@ -568,8 +597,10 @@ function checkFields(d) {
   }
 }
 function parseProgress(saved) {
-  requireValid(saved.version===1 && JSON.stringify(saved.profile)===JSON.stringify(profile.roles.map(r=>r.id))
-    && sections.some(s=>s.id===saved.step) && position(saved.sampleIndex,samples)
+  requireValid(saved?.version===1,'저장 버전이 맞지 않습니다. 이 안내서에서 저장한 진행 JSON을 선택하세요.');
+  requireValid(JSON.stringify(saved.profile)===JSON.stringify(profile.roles.map(r=>r.id)),
+    '역할 구성이 다릅니다. 파일을 저장한 프로필의 안내서에서 여세요.');
+  requireValid(sections.some(s=>s.id===saved.step) && position(saved.sampleIndex,samples)
     && position(saved.roleIndex,profile.roles) && position(saved.recovery,$('recovery').options)
     && typeof saved.note==='string' && Array.isArray(saved.connection)
     && saved.connection.length===all('#connection input').length && saved.connection.every(c=>typeof c==='boolean'));
@@ -581,11 +612,14 @@ function parseProgress(saved) {
     typeof h.text==='string' && new RegExp('^'+data.idPattern+'$').test(h.id)
     && new RegExp('^'+data.roundPattern+'$').test(h.round)));
   const s = saved.session;
-  if (!s) return null;
+  if (s===null) return null;
+  requireValid(s && typeof s==='object' && !Array.isArray(s),
+    '회차 기록을 읽을 수 없습니다. 진행 저장으로 내려받은 원본 파일을 선택하세요.');
   checkFields(s.fields);
   const fresh = createSession(s.fields);
-  requireValid(s.round===nextRound(s.fields.previous) && fresh.text===s.text
-    && position(s.index,fresh.tasks) && typeof s.stale==='boolean' && typeof s.done==='boolean'
+  requireValid(s.round===nextRound(s.fields.previous),'회차 정보가 맞지 않습니다. 이전에 저장한 진행 파일을 확인하세요.');
+  requireValid(fresh.text===s.text,'저장된 요청문과 입력이 다릅니다. 저장 당시의 안내서와 원래 진행 파일을 확인하세요.');
+  requireValid(position(s.index,fresh.tasks) && typeof s.stale==='boolean' && typeof s.done==='boolean'
     && Array.isArray(s.records) && s.records.length===fresh.tasks.length);
   const sample = samples[s.fields.linked];
   s.records.forEach((r,i)=>{
@@ -629,8 +663,11 @@ $('stateFile').onchange=async event=>{
     history.pushState(null,'','#'+saved.step);
     navigate();
     $('notice').textContent='진행 파일을 불러왔습니다. 완료 전 증거를 다시 대조하세요.';
-  } catch {
-    $('notice').textContent='불러오기 실패 · 파일 형식, 역할 설정과 저장된 판정을 확인하세요.';
+  } catch (error) {
+    const help = error instanceof ProgressError ? error.message : error instanceof SyntaxError ?
+      'JSON을 읽을 수 없습니다. 회차 보고서 대신 진행 저장으로 내려받은 파일을 선택하세요.' :
+      '입력 항목과 저장된 판정을 확인하고 원래 진행 파일로 다시 시도하세요.';
+    $('notice').textContent='불러오기 실패 · '+help;
   }
 };
 

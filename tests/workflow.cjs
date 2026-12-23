@@ -32,6 +32,37 @@ async function runWorkflow(client) {
   await page.setViewportSize({width:1280,height:960});
   await go('index.html#projects');
   await page.reload();
+  await click('nav a[href="#connect"]');
+  assert.match(await text('#connectionResult'),/미확인 3건.*설치 버전/);
+  await page.locator('#connection input').first().check();
+  assert.match(await text('#connectionResult'),/미확인 2건.*작업 공간 ID/);
+  await click('nav a[href="#execute"]');
+  await click('#execute form button');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'request');
+  await page.fill('#request','TEST-003');
+  await click('#execute form button');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'original');
+  await page.fill('#original','입력 확인');
+  await page.fill('#criteria','승인 근거\n\n  승인 근거 ');
+  await click('#execute form button');
+  assert.match(await text('#error'),/1행과 3행이 중복/);
+  assert.equal(await page.getAttribute('#criteria','aria-invalid'),'true');
+  assert(await page.isHidden('#preview'));
+  await page.fill('#criteria','승인 근거\n적용 상태');
+  assert.equal(await page.getAttribute('#criteria','aria-invalid'),null);
+  assert(await page.isVisible('#preview'));
+  await page.fill('#criteria','\n승인 근거\n\n  '+'승인 근거'.normalize('NFD'));
+  await click('#execute form button');
+  assert.match(await text('#error'),/2행과 4행이 중복/);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'criteria');
+  const draft=JSON.parse(await download('#save'));
+  assert.equal(draft.session,null);
+  await load(draft);
+  await page.waitForFunction(()=>document.getElementById('notice').textContent.includes('불러왔습니다'));
+  assert.match(await text('#hint'),/2행과 4행이 중복/);
+  assert(await page.isHidden('#preview'));
+  await go('index.html#projects');
+  await page.reload();
   await click('[data-open="1"]');
   assert.match(await text('#setup .role-panel:visible'),/Contract.*초기 설정/);
   await click('nav a[href="#commands"]');
@@ -104,6 +135,22 @@ async function runWorkflow(client) {
   assert.match(await text('#state'),/검증 완료/);
   await load({...saved,step:'../invalid'});
   await page.waitForFunction(()=>document.getElementById('notice').textContent.includes('실패'));
+  assert.match(await text('#state'),/검증 완료/);
+  for (const [changed,reason] of [
+    [{...saved,version:999},'저장 버전'],
+    [{...saved,profile:['wrong']},'역할 구성'],
+    [{...saved,session:false},'회차 기록'],
+    [{...saved,session:{...saved.session,round:'RUN-002'}},'회차 정보'],
+    [{...saved,session:{...saved.session,text:'PRIVATE-MISMATCH'}},'요청문과 입력'],
+  ]) {
+    await load(changed);
+    await page.waitForFunction(reason=>document.getElementById('notice').textContent.includes(reason),reason);
+    assert.doesNotMatch(await text('#notice'),/PRIVATE-MISMATCH/);
+    assert.match(await text('#state'),/검증 완료/);
+    assert.equal(await page.inputValue('#verdict'),'PASS');
+  }
+  await page.setInputFiles('#stateFile',{name:'broken.json',mimeType:'application/json',buffer:Buffer.from('{')});
+  await page.waitForFunction(()=>document.getElementById('notice').textContent.includes('JSON을 읽을 수 없습니다'));
   assert.match(await text('#state'),/검증 완료/);
   await click('nav a[href="#execute"]');
   await page.fill('#original','새 원문 PRIVATE-RECHECK');

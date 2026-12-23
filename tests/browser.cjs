@@ -142,6 +142,8 @@ async function test() {
       await page.fill('#destination',dest);
       await page.click('form button');
       assert.match(await page.innerText('#error'),/승인/);
+      assert.equal(await page.evaluate(()=>document.activeElement.id),dest ? 'approval' : 'destination');
+      assert(await page.isHidden('#preview'));
     }
     await page.fill('#approval','공개 승인 기록');
     await page.click('form button');
