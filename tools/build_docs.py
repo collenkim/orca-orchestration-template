@@ -31,8 +31,9 @@ def form_data(data):
                           modes=role["modes"], verifyScopes=role.get("verifyScopes", data["flow"]["scopes"]),
                           targets=[dict(alias=t["alias"], path=t["path"]) for t in role["targets"]]))
     return dict(profile={"roles": roles}, sequence=data["sequence"],
+                visibility=json.loads(read("examples/visibility/policy.json")),
                 samples=data["samples"], dispatch=read("templates/dispatch.md"),
-                flow={k: data["flow"][k] for k in ("modes", "scopes", "assignment", "verification_types")},
+                flow={k: data["flow"][k] for k in ("modes", "scopes", "assignment", "verification_types", "endpoints", "defaults", "labels")},
                 template=data["template"], idPattern=data["idPattern"], roundPattern=data["roundPattern"])
 
 
@@ -110,7 +111,7 @@ def generate(out):
     optional = inside(ROOT, "examples/platform", exact=True).exists()
     files = {"index.html": page(False, optional), "assets/guide.svg": read("guide/images/guide.svg"),
              "assets/style.css": read("guide/style.css"), "assets/app.js": "\n".join(read("guide/" + f) for f in
-                         ("app.js", "plan.js", "session.js", "storage.js"))}
+                         ("app.js", "plan.js", "session.js", "visibility.js", "storage.js"))}
     if optional:
         files["examples/platform/index.html"] = page(True, True)
     for name, body in files.items():

@@ -50,6 +50,7 @@ def model(platform=False):
         key = role["id"]
         if not re.fullmatch(r"[\w-]+", key) or key in ids or not role["targets"]:
             raise ValueError("역할 또는 대상 오류")
+        role["check_prefixes"] = profile["check_prefixes"]
         ids.add(key)
         modes.update(role["modes"])
         targets, role_aliases = [], set()

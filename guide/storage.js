@@ -28,7 +28,7 @@ function requireValid(ok, message='진행 파일의 항목과 저장 형식을 �
 const position = (i,items)=>Number.isInteger(i) && i>=0 && i<items.length;
 function checkFields(d) {
   requireValid(fieldIds.every(k=>typeof d[k]==='string') && Object.hasOwn(flow.modes,d.mode)
-    && Object.hasOwn(flow.assignment,d.assignment) && flow.scopes.includes(d.scope));
+    && flow.endpoints[d.mode].includes(d.endpoint) && Object.hasOwn(flow.assignment,d.assignment) && flow.scopes.includes(d.scope));
   const available = choices(d.mode,d.scope);
   requireValid(available.length && Array.isArray(d.picked) &&
     d.picked.every((v,i)=>position(v,available) && (!i || v>d.picked[i-1])) &&
@@ -41,7 +41,7 @@ function checkFields(d) {
   }
 }
 function parseProgress(saved) {
-  if (saved?.version===1) {
+  if (saved?.version===1 || (saved?.version===2 && saved.fields?.mode==='PLAN_ONLY' && saved.fields.endpoint==='FINAL')) {
     // 이전 형식에는 담당별 검사와 선행 조건이 없다. 과거 증거는 열람만 허용한다.
     const old=saved.session;
     requireValid(Array.isArray(saved.historyLog) && saved.fields);
@@ -51,7 +51,7 @@ function parseProgress(saved) {
         text:'STALE · 이전 버전 기록\n'+old.text+'\n'+JSON.stringify(old.records,null,2)});
       if (saved.fields.request===old.fields.request) saved.fields.previous=old.round;
     }
-    Object.assign(saved.fields,{endpoint:'FINAL',planReview:'',approval:'',publishHash:'',publishPath:'',
+    Object.assign(saved.fields,{endpoint:flow.defaults[saved.fields.mode],planReview:'',approval:'',publishHash:'',publishPath:'',
       picked:[],linked:-1,plan:{owners:[],limits:[]}});
     Object.assign(saved,{version:2,session:null,step:'execute',recovery:0,note:'',migrated:true});
   }

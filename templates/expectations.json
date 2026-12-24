@@ -1,0 +1,15 @@
+{
+  "dispatch_id": "",
+  "task_id": "",
+  "run_id": "",
+  "task_hash": "",
+  "session_id": "",
+  "input_sha256": "",
+  "checks": {
+    "CHECK-01": {
+      "ac": "AC-01",
+      "independent_expected": "",
+      "counterexample": ""
+    }
+  }
+}

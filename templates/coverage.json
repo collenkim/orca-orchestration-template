@@ -1,0 +1,17 @@
+{
+  "dispatch_id": "",
+  "session_id": "",
+  "coverage_sha256": "",
+  "expectations_sha256": "",
+  "checks": {
+    "CHECK-01": {
+      "conditions": {
+        "C1": {
+          "verdict": "MET",
+          "reason": "사용 방법 절의 둘째 문단에 예상 출력이 기재됨"
+        }
+      },
+      "additional": []
+    }
+  }
+}

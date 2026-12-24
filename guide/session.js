@@ -30,10 +30,14 @@ function createSession(fields) {
     return {type:'review',label:'담당 검토',name:t.name,target:t.text,alias:t.alias,
       ids, key:t.key, files:limit?.files || '', after:limit?.after || ''};
   });
+  const early=['PLAN','REVIEWED','ISSUED'].includes(fields.endpoint);
   const tasks = [
     {type:'prepare',label:'요청 정리',name:member('prepare'),target:targets.map(t=>t.text).join('\n')},
-    ...owners,
-    {type:'verify',label:'별도 검증',name:member('verify'),target:'원문과 모든 담당의 결과'}
+    ...(early ? [] : owners),
+    ...(fields.endpoint==='PLAN' ? [] : [{
+      type:'verify',label:flow.labels[fields.endpoint],name:member('verify'),
+      target:early ? '원문과 계획 · 담당 실행 제외' : '원문과 모든 담당의 결과'
+    }])
   ];
   const records = tasks.map(task=>({
     note:'', confirmed:false, verdict:'NOT_RUN',
@@ -107,7 +111,7 @@ function hasFailure() {
 function stateLabel() {
   if (current.stale) return 'STALE · 입력 변경';
   if (current.done) return discrepancy() && hasFailure() ?
-    'COMPLETE_WITH_DISCREPANCY · 불일치 발견 · 후속 인계 보류' : '모의 검증 완료 · COMPLETE';
+    'COMPLETE_WITH_DISCREPANCY · 불일치 발견 · 후속 인계 보류' : '모의 검증 완료 · '+current.fields.endpoint+' · COMPLETE';
   if (current.records.at(-1).verdict==='FAIL') return '독립 검증 반려';
   if (current.records.some(r=>r.confirmed && missing(r).length)) return '검증 보류';
   return '진행 중';
@@ -126,11 +130,11 @@ function reportText() {
 function taskText(i) {
   const task = current.tasks[i];
   const instruction = {
-    prepare:'원문과 대상, 인수 조건을 대조하고 허용 범위와 제외 조건을 정리하세요.',
+    prepare:'원문과 대상, 인수 조건을 대조하고 허용 범위와 제외 조건을 정리하세요. '+endHelp[current.fields.endpoint],
     review:'허용된 대상에서 각 인수 조건을 확인하고 상태와 근거를 반환하세요.',
-    verify:'새 대화에서 원문과 증거를 별도로 대조하고 미해결 항목을 기록하세요.'
+    verify:endHelp[current.fields.endpoint]+' 원문과 증거를 대조하고 미해결 항목을 기록하세요.'
   }[task.type];
-  const prior = task.type==='verify' ? current.tasks.slice(0,-1).map((_,j)=>recordText(j)).join('\n\n')
+  const prior = task.type==='verify' ? '기대값과 반례 고정 후 회차 보고서에서 직접 대조'
     : i ? current.records[0].note : '첫 단계';
   const assignment = task.type==='review' ? [
     '원문 · '+current.fields.original, '모드 · '+current.fields.mode+' · '+flow.modes[current.fields.mode],
@@ -183,7 +187,8 @@ function renderSession() {
   const box = $('record');
   box.replaceChildren();
   const review = task.type==='review', verify = task.type==='verify';
-  box.append(el('h2',review?'검사 결과와 증거':verify?'독립 검증 기록':'범위 확인'));
+  const end=current.fields.endpoint;
+  box.append(el('h2',review?'검사 결과와 증거':verify?task.label+' 기록':end==='PLAN'?'계획 초안':'범위 확인'));
   const sample = samples[current.fields.linked];
   if (sample && !verify && !stale && !done) {
     const fill = el('button',review?'표본 결과와 근거 채우기':'표본 범위 채우기');
@@ -257,7 +262,9 @@ function renderSession() {
       verdict.append(select);
       box.append(verdict);
     }
-    const label = el('label',verify?'원문과 별도로 대조한 증거 및 결론':'검토할 대상과 허용 범위');
+    const prompts={ISSUED:'사용자 ISSUE 승인 근거와 발행 요청서',REVIEWED:'독립 계획 검토 근거와 결론',
+      VERIFIED:'회수한 검증 보고서와 증거',PUBLISHED:'게시 ID·지문·실제 경로 대조 결과',FINAL:'별도 검토 승인과 독립 판정 근거'};
+    const label = el('label',verify?prompts[end]:'검토할 대상과 허용 범위');
     const note = el('textarea');
     note.id='note';
     note.rows=4;
@@ -284,7 +291,7 @@ function renderSession() {
     fix.onclick = ()=>showTask(firstProblem());
     decision.append(el('br'),fix);
   }
-  advance.textContent = verify ? (r.verdict==='FAIL'?'반려 기록':'대조 확인 및 완료') : review ? '보고 기록 및 다음 단계' : '범위 확정 및 인계';
+  advance.textContent = end==='PLAN' ? '초안 기록 및 종료' : verify ? (r.verdict==='FAIL'?'반려 기록':'대조 확인 및 완료') : review ? '보고 기록 및 다음 단계' : '범위 확정 및 인계';
   advance.onclick = () => {
     if (stale || done || (verify && pending().length)) return;
     if (review ? r.rows.some(row=>!row.evidence.trim()) : !r.note.trim()) {
@@ -300,8 +307,8 @@ function renderSession() {
       return;
     }
     r.confirmed=true;
-    if (verify) {
-      current.done=r.verdict==='PASS';
+    if (verify || end==='PLAN') {
+      current.done=end==='PLAN' || r.verdict==='PASS';
       if (!current.done) {
         historyLog.push({id:current.fields.request,round:current.round,text:reportText()});
       }

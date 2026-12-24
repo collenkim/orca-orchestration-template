@@ -97,10 +97,12 @@ def inspect(text, gates):
 
 def validate(report):
     schema = config("config/result.schema.json")
-    types = {"string": str, "boolean": bool, "array": list, "object": dict}
+    types = {"string": str, "boolean": bool, "array": list, "object": dict, "null": type(None)}
     fields = schema["required"] + schema["then" if report.get("mock") else "else"]["required"]
     for key in fields:
-        if type(report.get(key)) is not types[schema["properties"][key]["type"]]:
+        kind = schema["properties"][key]["type"]
+        allowed = kind if isinstance(kind,list) else [kind]
+        if key not in report or type(report[key]) not in tuple(types[k] for k in allowed):
             raise ValueError("결과 형식 오류 " + key)
     statuses = schema["properties"]["checks"]["additionalProperties"]["properties"]["status"]["enum"]
     if not report["checks"]:

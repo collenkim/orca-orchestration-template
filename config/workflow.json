@@ -47,5 +47,74 @@
     "문서와 제품 비교": "DOC_PRODUCT_VERIFY",
     "요청서": "REQUEST_VERIFY",
     "게시본": "PUBLICATION_VERIFY"
+  },
+  "endpoints": {
+    "VERIFY_ONLY": [
+      "VERIFIED",
+      "FINAL"
+    ],
+    "PLAN_ONLY": [
+      "PLAN",
+      "REVIEWED"
+    ],
+    "CONTRACT_ONLY": [
+      "REVIEWED",
+      "ISSUED",
+      "VERIFIED",
+      "FINAL"
+    ],
+    "DESIGN_ONLY": [
+      "REVIEWED",
+      "ISSUED",
+      "VERIFIED",
+      "FINAL"
+    ],
+    "DOCS_ONLY": [
+      "REVIEWED",
+      "ISSUED",
+      "VERIFIED",
+      "FINAL"
+    ],
+    "IMPLEMENT_ONLY": [
+      "REVIEWED",
+      "ISSUED",
+      "VERIFIED",
+      "FINAL"
+    ],
+    "CUSTOM": [
+      "REVIEWED",
+      "ISSUED",
+      "VERIFIED",
+      "FINAL"
+    ],
+    "FULL": [
+      "REVIEWED",
+      "ISSUED",
+      "VERIFIED",
+      "FINAL"
+    ],
+    "PUBLISH_ONLY": [
+      "PUBLISHED",
+      "FINAL"
+    ]
+  },
+  "defaults": {
+    "VERIFY_ONLY": "FINAL",
+    "PLAN_ONLY": "REVIEWED",
+    "CONTRACT_ONLY": "VERIFIED",
+    "DESIGN_ONLY": "VERIFIED",
+    "DOCS_ONLY": "VERIFIED",
+    "IMPLEMENT_ONLY": "VERIFIED",
+    "CUSTOM": "VERIFIED",
+    "FULL": "VERIFIED",
+    "PUBLISH_ONLY": "PUBLISHED"
+  },
+  "labels": {
+    "PLAN": "계획 초안",
+    "REVIEWED": "독립 계획 검토",
+    "ISSUED": "요청 발행",
+    "VERIFIED": "검증 보고",
+    "PUBLISHED": "게시 및 검증",
+    "FINAL": "최종 검토"
   }
 }

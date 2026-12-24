@@ -22,6 +22,26 @@ async function test() {
     await advance();
   }
   try {
+    await go('examples/platform/index.html#execute');
+    const endpoints = {
+      PLAN_ONLY:['PLAN','REVIEWED'],VERIFY_ONLY:['VERIFIED','FINAL'],
+      PUBLISH_ONLY:['PUBLISHED','FINAL'],IMPLEMENT_ONLY:['REVIEWED','ISSUED','VERIFIED','FINAL']
+    };
+    for(const [mode,values] of Object.entries(endpoints)){
+      await p.selectOption('#mode',mode);
+      assert.deepEqual(await p.locator('#endpoint option').evaluateAll(nodes=>nodes.map(n=>n.value)),values);
+      assert.equal(await p.inputValue('#endpoint'),{PLAN_ONLY:'REVIEWED',VERIFY_ONLY:'FINAL',
+        PUBLISH_ONLY:'PUBLISHED',IMPLEMENT_ONLY:'VERIFIED'}[mode]);
+    }
+    await go('index.html#execute');
+    await p.selectOption('#mode','PLAN_ONLY');
+    await p.selectOption('#endpoint','PLAN');
+    await p.fill('#request','PLAN-001');
+    await p.fill('#original','draft');
+    await begin('draft only');
+    assert.equal(await p.locator('#timeline button').count(),1);
+    assert.match(await p.innerText('#state'),/PLAN · COMPLETE/);
+    await p.reload();
     await go('index.html#execute');
     await p.fill('#request','READ-012');
     await p.fill('#original','검토');

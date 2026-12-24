@@ -78,11 +78,18 @@
     "alias": {
       "type": "string"
     },
-    "session": {
-      "type": "string"
-    },
     "inputs": {
       "type": "object"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "expectations_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
     }
   },
   "if": {
@@ -102,8 +109,9 @@
     "required": [
       "alias",
       "task_hash",
-      "session",
-      "inputs"
+      "session_id",
+      "inputs",
+      "expectations_sha256"
     ],
     "properties": {
       "checks": {
@@ -113,7 +121,9 @@
             "ac",
             "expected",
             "validator",
-            "command"
+            "command",
+            "validator_sha256",
+            "input_sha256"
           ],
           "if": {
             "properties": {
@@ -131,7 +141,27 @@
               "exit_code",
               "actual",
               "file",
-              "hash"
+              "hash",
+              "normal",
+              "defect"
+            ]
+          }
+        }
+      }
+    },
+    "if": {
+      "properties": {
+        "expectations_sha256": {
+          "type": "string"
+        }
+      }
+    },
+    "then": {
+      "properties": {
+        "checks": {
+          "additionalProperties": {
+            "required": [
+              "independent_expected"
             ]
           }
         }

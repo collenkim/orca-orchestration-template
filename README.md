@@ -106,37 +106,75 @@ PASS만 통과입니다. FAIL은 실패, NOT_RUN은 미실행, STALE은 입력 �
 
 ### 실제 로컬 연결과 제출 자료 대조
 
-`tools/orca_check.py`는 Python 표준 라이브러리로 Orca 조회 명령만 호출합니다. `ORCA_CLI_COMMAND`에는 필요할 때 실행 파일 경로 하나를 지정하세요. 기본값은 Windows·macOS에서 orca, Linux에서 orca-ide입니다. 버전과 로컬 환경, 보관 상태, worktree 목록과 상세, 실행자 설치 여부, 터미널과 세션을 대조합니다. 실제 실행자는 [허용 목록](config/workers.json)에서 확인합니다. 생략 시 claude이며 미허용 값으로 대신 실행하지 않습니다.
+`tools/orca_check.py`는 Orca의 로컬 정보만 조회합니다. 배정·메시지 전송·읽음 처리·검사기 실행·게시 기능은 없습니다. 파일은 이 저장소의 비공개 requests 아래에 기록합니다. 실행 파일은 Linux에서 orca-ide, 그 외에는 orca이며 필요하면 ORCA_CLI_COMMAND에 실행 파일 경로를 지정합니다. [운영 규칙](rules/orchestration.md)에 따라 실제 배정과 전송은 별도 승인을 받은 범위에서만 진행하세요.
 
-```sh
-python -B tools/orca_check.py check --role reader --alias sample
-```
+#### 1. 계획 고정
 
-`check`는 연결만 조회합니다. 기존 Run·Worker 목록이 잘렸거나 연결이 불분명하면 배정을 보류하세요. 이 도구는 Worker를 시작하거나 메시지를 읽음 처리하지 않습니다. [운영 규칙](rules/orchestration.md)에 따라 기존 작업 종료와 미회수 결과, 발행 승인을 확인한 뒤 다음 절차를 사용하세요.
+`requests/<ID>/runs/RUN-NNN/units/<role>/<alias>/`마다 [task.json](templates/task.json)을 작성하세요. 모든 담당을 등록한 뒤 한 번만 open을 실행합니다. 확장 프로필은 모든 명령에 `--profile platform`을 추가하세요.
 
-1. 각 담당 단위는 `requests/<ID>/runs/RUN-NNN/units/<role>/<alias>/`에 둡니다. [task.json](templates/task.json)을 복사하여 원문, 별도 계획 검토와 발행 승인 근거, 입력 파일, 허용 파일, 검사 기대값·명령·검증기를 적습니다. 예시의 빈 승인 필드는 그대로 사용할 수 없습니다. PLAN_ONLY는 발행하지 않습니다.
-2. 입력 경로는 로컬 연결 폴더 기준의 기존 상대 파일입니다. 필요한 선행 결과가 있으면 requires 배열에 같은 회차의 `{"role":"reader","alias":"sample","handoff_hash":"선행 handoff.json의 SHA-256"}` 형태로 추가하세요. 실제 해시를 사용합니다. 직접 선행 결과의 통과 여부, 계획과 입력 지문을 다시 확인합니다.
-3. 아래 PowerShell 예시에서 실제 ID로 교체합니다. capture는 배정 직전에 한 번, bind는 사용자가 별도로 승인해 시작한 기존 Worker가 살아 있고 새 세션 ID가 확인된 시점에 실행합니다. 같은 흐름을 새 검증자에게 반복합니다. 두 역할 모두 같은 대상에서 검증합니다. 명령 사이에 실제 배정과 결과 회수가 필요합니다.
+- [종료점 설정](config/workflow.json)은 화면과 CLI에서 공유합니다. PLAN은 초안, REVIEWED는 독립 계획 검토, ISSUED는 요청 발행 기록까지입니다. 이 세 경우에는 open 후 배정 없이 close합니다. VERIFIED는 검증 보고, PUBLISHED는 승인된 게시본 대조, FINAL은 추가로 독립 최종 검토까지 필요합니다.
+- 원문·제외 범위와 읽을 기존 파일(inputs), 변경 가능한 부분집합(allowed), 해당하는 검토와 승인 근거를 기록하세요. 경로는 작업 폴더 기준 상대 경로입니다. VERIFY_ONLY와 PUBLISH_ONLY의 allowed는 빈 배열입니다. PUBLISH_ONLY에는 publication_file과 approval의 target, id, reason, path, hash가 필요합니다. 작업자의 publication에도 같은 대상·ID·실제 절대 경로·파일 지문을 제출하세요.
+- 같은 회차에서 직접 의존하는 단위는 requires에 `{"role":"reader","alias":"sample"}`처럼 지정하세요. 배정 전 통과한 선행 handoff.json의 지문을 고정합니다. 회차 안에서 검사 ID는 고유해야 합니다. CHECK-와 CHK-를 지원합니다. 각 conditions의 고유 id와 quote를 순서대로 두세요. quote를 이어 붙이면 공백까지 expected와 일치해야 합니다.
+- 발행 전 실제 검사기의 경로·SHA-256, 명령과 결함 단언을 기록하세요. 읽기 전용 실습에서 등록 검사를 실행할 수 없으면 원래 검사는 NOT_RUN으로 보존합니다. 별도로 승인받은 대체 검사기를 지정하고 해당 검사에 exception 객체를 추가하세요. round, check, validator_sha256은 이번 회차·검사 ID·대체 검사기와 같아야 하며 registered는 NOT_RUN입니다. reason과 approval에 사유와 승인 범위를 명시하세요.
 
 ```powershell
-$unit = @('--role','reader','--alias','sample','--request-id','READ-010','--round','RUN-001')
-python -B tools/orca_check.py capture @unit
-# 별도로 승인된 작업자 배정 직후
-python -B tools/orca_check.py bind @unit --run-id RUN_ID --task-id WORK_TASK --dispatch-id WORK_DISPATCH
-# 작업자 보고를 회수한 뒤 검증자 배정 직전
-python -B tools/orca_check.py capture @unit --stage verifier
-# 별도 검증자 배정 직후
-python -B tools/orca_check.py bind @unit --stage verifier --run-id RUN_ID --task-id VERIFY_TASK --dispatch-id VERIFY_DISPATCH
+$runArgs = @('--request-id','READ-010','--round','RUN-001')
+$unit = $runArgs + @('--role','reader','--alias','sample')
+python -B tools/orca_check.py check --role reader --alias sample
+python -B tools/orca_check.py open @runArgs
+python -B tools/orca_check.py status @runArgs
 ```
 
-4. [결과 양식](templates/worker-result.json)을 기준으로 Planning이 해당 폴더에 worker-result.json, verifier-result.json을 각각 저장합니다. 각 bind 기록과 일치하는 ID·세션·task_hash, 현재 파일별 SHA-256, 실제 변경과 CHECK별 결과를 적습니다. 증거 파일은 각각 evidence/worker, evidence/verifier 아래에 두고 file에는 그 폴더 기준 상대 경로를 적습니다. PASS는 명령 성공과 기대값 일치가 필요합니다. FAIL에는 실패한 단언을, REUSED에는 확인된 출처를 적습니다. VERIFY_ONLY는 변경 0건이며 검증자도 파일을 변경할 수 없습니다.
-5. PUBLISH_ONLY에는 task.json의 publication_file과 approval 객체(target, id, reason, path, hash)가 필요합니다. 작업자 결과의 publication에는 같은 target, id, 실제 절대 경로 path와 SHA-256 hash를 제출합니다. 지정된 파일을 읽어 확인하며 게시를 수행하지 않습니다.
-6. `python -B tools/orca_check.py collect @unit`은 두 제출 파일을 대조해 handoff.json을 한 번만 기록합니다. 단위 통과 0, 보류·오류 1, 검증 전용 불일치 보고 3입니다. 잘못된 명령줄 인수는 2입니다. 결과가 불명확하거나 세션이 사라지면 중복 실행하지 말고 수동 인계로 전환하세요.
+#### 2. 배정과 독립 검증
 
-배정 전후의 파일 비교는 등록된 기존 파일만 다룹니다. 미등록·신규·삭제 파일과 실제 작업 트리 전체의 변경 여부는 별도 diff로 확인하세요. 입력된 승인 사유, 로컬 제출 파일의 작성자, 로그에 담긴 단언의 타당성은 독립 검토자가 대조해야 합니다. 도구가 실제 메일을 수집하거나 최종 업무 승인을 대신하지 않습니다. 브라우저의 모의 진행 JSON과 실제 제출 양식은 별도로 관리합니다.
+아래 각 줄 사이에 운영자가 별도로 수행할 작업이 있습니다. 상태를 확인할 수 없으면 멈추세요. capture는 배정 직전, bind는 새 세션이 확인된 직후 실행합니다. 실제 ID로 바꾸세요. Coordinator는 status의 caller.orcaSessionId로 확인합니다. 이 값이 없으면 config/local.json의 coordinator_session이 배정 전 대상 세션 목록에 있어야 합니다.
+
+```powershell
+python -B tools/orca_check.py capture @unit
+# 승인된 작업자 배정 후
+python -B tools/orca_check.py bind @unit --run-id RUN_ID --task-id WORK_TASK --dispatch-id WORK_DISPATCH
+# 작업자 보고와 worker_done 확인 후
+python -B tools/orca_check.py capture @unit --stage verifier
+# 새 검증자 배정 후
+python -B tools/orca_check.py bind @unit --stage verifier --run-id RUN_ID --task-id VERIFY_TASK --dispatch-id VERIFY_DISPATCH
+# 검증자가 기대값 파일을 저장하고 EXPECT 질문을 보낸 뒤, 결과 제출 전에
+python -B tools/orca_check.py freeze @unit --stage verifier
+```
+
+검증자는 선행 결과를 열기 전에 원문으로부터 기대값과 반례를 도출해 [verifier-expectations.json 양식](templates/expectations.json)에 기록합니다. 배정 ID와 세션, capture가 표시한 task_hash와 input_sha256을 사용합니다. 해당 Dispatch에서 `EXPECT <기대값 파일 SHA-256>` 질문을 보내고 고정 확인 후 결과를 작성하세요. 이미 결과나 완료 메시지가 있으면 소급 고정할 수 없습니다.
+
+각 단위에 [worker-result.json](templates/worker-result.json)과 [verifier-result.json](templates/verification.json)을 두고 evidence/worker, evidence/verifier 아래에 검사별 실제 로그와 정상·결함 표본 로그를 저장합니다. 파일 지문은 원본 바이트의 SHA-256 소문자 64자리입니다. inputs는 현재 파일별 지문이며 input_sha256은 그 객체를 키순으로 정렬하고 여백 없이 UTF-8 JSON으로 직렬화한 지문입니다. 변경 후에는 변경된 입력으로 계산합니다.
+
+정상 표본은 코드 0, 결함 표본은 코드 1과 계획한 단언이 담긴 로그가 필요합니다. PASS는 실제 결과와 계획 기대값 일치, FAIL은 불일치와 실패 단언, REUSED는 출처 확인이 필요합니다. 실행 오류는 NOT_RUN으로 남기세요. 검사기가 결함을 놓쳤다면 해당 단위에 defect.json으로 근거를 보존하세요. 회수 후에 발견해도 최종 검토와 완료를 보류합니다.
+
+#### 3. 사전 검사와 회수
+
+```powershell
+python -B tools/orca_check.py collect @unit
+# RESULT OK와 코드 0을 확인한 뒤 출력된 지문을 PROOF 자리에 입력
+python -B tools/orca_check.py collect @unit --write --proof PROOF
+```
+
+두 명령은 배정별 worker-show와 Run의 최근 inbox 50건에서 완료 메시지와 실행 ID를 대조합니다. 메시지 또는 고정 순서가 불명확하면 재배정하지 마세요. 사전 검사는 파일을 쓰지 않습니다. --write는 같은 자료의 지문이 확인될 때만 handoff.json을 한 번 기록합니다. RESULT OK는 제출 형식과 증거 대조를 마쳤다는 뜻입니다. 저장 시 통과 0, 보류·오류 1, 검증 전용 불일치 보고 3입니다. 명령줄 형식 오류는 2입니다.
+
+독립 기대값과 계획 문구가 다른 PASS에는 검증자가 해당 검사에 [coverage 예시](templates/verification.json)를 채워야 합니다. 같은 문구라면 예시의 coverage는 생략합니다. 원문 전체를 빠짐없이 인용하고 필수 조건별 quotes와 추가 조건별 quote, 판정과 이유를 적습니다. 누락이면 빈 quotes와 MISSING, 충돌이면 CONFLICT, 근거 부족이면 UNCLEAR입니다. 모두 MET인 경우에만 PASS가 가능합니다. 별도 판정이 필요하다고 나오면 Coordinator가 표시된 지문과 본인 세션으로 [verifier-coverage.json](templates/coverage.json)을 작성합니다. 다른 문구의 검사만 직접 판정하고 추가 조건은 같은 순서로 기록하세요. 근거 복사나 판정 보류 시 회수할 수 없습니다. 다시 사전 검사부터 진행하세요.
+
+#### 4. 종료와 복구
+
+FINAL은 모든 담당이 통과한 뒤 실제 승인 근거로 `python -B tools/orca_check.py approve-final @runArgs --approval "승인 기록"`을 실행하세요. 각 단위에서 별도 최종 검토자에게 capture → bind → freeze → collect → collect --write --proof 순서를 적용합니다. 각 명령에 `--stage final`을 붙이고 verifier- 대신 final- 파일명과 evidence/final을 사용합니다. final-review.json까지 확인한 후 회차를 닫습니다.
+
+```powershell
+python -B tools/orca_check.py status @runArgs
+python -B tools/orca_check.py close @runArgs
+```
+
+[복구 규칙](rules/recovery.md)에 따라 미회수 Worker 종료를 확인한 경우에만 승인된 중단을 기록합니다. 예시는 `close @runArgs --close blocked --reason "중단 사유" --approval "승인 기록" --worker-state terminated`입니다. 종료된 회차의 자료를 보존하고 다음 회차 open에 `--parent RUN-001`처럼 직전 회차를 지정하세요.
+
+배정 전후 비교 대상은 등록한 기존 파일입니다. 신규·삭제·미등록 파일은 실제 diff로 확인하세요. 승인 권한, 제출자와 단언의 타당성은 독립 검토자가 직접 확인해야 합니다. 브라우저 모의 진행 파일과 실제 제출 양식은 별개입니다.
 
 ## 자체 검사와 공개 준비
 
+- `python -B tests/gates.py`는 기대값과 완료 메시지의 정상·거절 사례를 확인합니다. `node tests/visibility.cjs`는 [원문 표본](examples/visibility/policy.json)을 기준으로 내장 자료와 표시 문구를 함께 바꾼 사례, 숨김과 절 경계를 네 가지 너비에서 대조합니다.
 - `python -B tests/operations.py`는 격리된 연결·세션·결과·선행 조건을 검사합니다. `node tests/plan.cjs`는 전용 Linux Chromium에서 범위 변경, 담당 분리, 실패·재검증과 불일치 보고를 확인합니다.
 
 - `python -B tests/acceptance.py`는 임시 사본에서 정상·결함, 두 프로세스의 충돌, 선택 예제, 승인과 생성 결과를 검사합니다.

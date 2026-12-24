@@ -1,0 +1,62 @@
+{
+  "request_id": "READ-010",
+  "round": "RUN-001",
+  "role": "reader",
+  "alias": "sample",
+  "task_hash": "",
+  "run_id": "",
+  "task_id": "",
+  "dispatch_id": "",
+  "report_complete": false,
+  "mock": false,
+  "changes": [],
+  "inputs": {
+    "examples/minimal/complete.md": ""
+  },
+  "checks": {
+    "CHECK-01": {
+      "ac": "AC-01",
+      "expected": "기대 결과 문단 있음",
+      "validator": "tools/handoff.py",
+      "command": "사용 방법 절에서 기대 결과 문단 대조",
+      "status": "NOT_RUN",
+      "reason": "시작 전",
+      "mode": "EXECUTED",
+      "actual": "",
+      "exit_code": null,
+      "file": "CHECK-01.log",
+      "hash": "",
+      "assertion": "",
+      "reuse_source": "",
+      "validator_sha256": "",
+      "input_sha256": "",
+      "normal": {
+        "file": "normal.log",
+        "hash": "",
+        "exit_code": 0
+      },
+      "defect": {
+        "file": "defect.log",
+        "hash": "",
+        "exit_code": 1,
+        "assertion": "기대 결과 누락"
+      },
+      "independent_expected": "예상 문단 존재",
+      "coverage": {
+        "conditions": [
+          {
+            "id": "C1",
+            "quotes": [
+              "예상 문단 존재"
+            ],
+            "verdict": "MET",
+            "reason": "기대 결과에 해당하는 문단 확인"
+          }
+        ],
+        "additional": []
+      }
+    }
+  },
+  "session_id": "",
+  "expectations_sha256": ""
+}

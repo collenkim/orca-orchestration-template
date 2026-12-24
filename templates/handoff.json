@@ -10,5 +10,13 @@
   "checks": {},
   "verification": "NOT_RUN",
   "outcome": "BLOCKED",
-  "blocked_by": {"다음 인계": ["검사 미완료"]}
+  "blocked_by": {
+    "다음 인계": [
+      "검사 미완료"
+    ]
+  },
+  "predecessors": {},
+  "sources": {},
+  "deliveries": [],
+  "proof": ""
 }

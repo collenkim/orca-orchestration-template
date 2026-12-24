@@ -9,6 +9,14 @@
 <div id="feedback" role="status"></div>
 <button id="useSample" class="primary" hidden>이 표본으로 요청 작성 →</button></article>
 </div></div>
+<article class="interactive visibilityLab">
+<h2>HTML 검증 실습 · 원문과 실제 표시</h2>
+<p>승인된 참여자만 문서를 읽을 수 있고 참여 해제 즉시 접근이 차단됩니다. 본문과 내장 자료가 함께 틀리거나 본문이 숨겨질 때의 결과를 확인하세요.</p>
+<label>비교 표본<select id="visibilityCase"><option value="normal">정상 문서</option><option value="both">OBS-1 · 두 자료에 같은 모순 추가</option><option value="extra">V-1 · 절 뒤에 문단 추가</option><option value="hidden">V-1 · 해제 조건 숨김</option></select></label>
+<div id="visiblePolicy"></div><script id="embeddedPolicy" type="application/json">[]</script>
+<button id="inspectVisibility">원문과 화면 대조</button>
+<p id="visibilityResult" role="status"></p>
+</article>
 <h2>터미널에서도 확인하기</h2>@@PILOT@@
 <h2>결과 대조</h2>
 <p>기본 실습의 missing.md에서 불일치를 발견하면 FINAL과 VERIFIED를 각각 새 회차에서 확인하세요. 미실행과 증거 누락은 두 경우 모두 완료를 막습니다.</p>

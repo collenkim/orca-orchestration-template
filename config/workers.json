@@ -1,6 +1,38 @@
 {
   "default": "claude",
-  "allowed_agents": ["claude", "codex"],
-  "common": ["AGENTS.md", "rules/common.md"],
-  "agent_guidance": {"claude": ["CLAUDE.md"]}
+  "allowed_agents": [
+    "claude",
+    "codex"
+  ],
+  "common": [
+    "AGENTS.md",
+    "rules/common.md"
+  ],
+  "agent_guidance": {
+    "claude": [
+      "CLAUDE.md"
+    ]
+  },
+  "identity": {
+    "session": "orca_session_id: 소문자 UUID",
+    "baseline": [
+      "runtimeId",
+      "worktreeId",
+      "paneKey",
+      "tabId",
+      "leafId",
+      "handle",
+      "orcaSessionId"
+    ],
+    "dispatch": [
+      "runId",
+      "taskId",
+      "dispatchId",
+      "terminalHandle",
+      "agent",
+      "worktreeId"
+    ],
+    "rule": "배정 전후 같은 런타임과 작업 공간에서 새 터미널, 새 leafId와 새 세션을 함께 확인한다. 누락, 잘림, 중복, 지연 보고는 보류한다."
+  },
+  "agent_rule": "Coordinator와 별도로 선택한다. 지정이 없으면 기본값을 사용하며 허용하지 않은 실행자는 대체하지 않는다."
 }

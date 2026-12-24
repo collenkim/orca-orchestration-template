@@ -37,5 +37,9 @@
   "samples": [
     "complete.md",
     "missing.md"
+  ],
+  "check_prefixes": [
+    "CHECK",
+    "CHK"
   ]
 }

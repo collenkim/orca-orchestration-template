@@ -9,15 +9,25 @@
   "plan_review": "",
   "issue_approval": "",
   "exclude": "파일 변경과 게시",
-  "inputs": ["examples/minimal/complete.md"],
+  "inputs": [
+    "examples/minimal/complete.md"
+  ],
   "allowed": [],
   "requires": [],
   "checks": {
     "CHECK-01": {
       "ac": "AC-01",
       "expected": "기대 결과 문단 있음",
-      "validator": "tools/handoff.py · inspect",
-      "command": "사용 방법 절에서 기대 결과 문단 대조"
+      "validator": "tools/handoff.py",
+      "command": "사용 방법 절에서 기대 결과 문단 대조",
+      "validator_sha256": "",
+      "conditions": [
+        {
+          "id": "C1",
+          "quote": "기대 결과 문단 있음"
+        }
+      ],
+      "defect_assertion": "기대 결과 누락"
     }
   }
 }

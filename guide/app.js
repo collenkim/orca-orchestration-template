@@ -149,6 +149,21 @@ function resetTargets() {
   });
   renderPlan();
 }
+const chosenEnds = {};
+const endHelp = {
+  PLAN:'초안만 작성합니다. 담당 검토와 발행을 진행하지 않습니다.',
+  REVIEWED:'계획을 별도 대화에서 대조한 뒤 멈춥니다.',
+  ISSUED:'계획 검토 후 발행 승인과 요청서만 기록합니다. 담당 작업을 시작하지 않습니다.',
+  VERIFIED:'검증 보고서와 증거를 대조합니다. 최종 검토는 진행하지 않습니다.',
+  PUBLISHED:'승인된 게시 결과와 실제 경로 대조까지 기록합니다.',
+  FINAL:'필수 검사 통과와 사용자 승인 후 별도 세션에서 최종 검토합니다.'
+};
+function selectEnd() {
+  const end=value('endpoint');
+  chosenEnds[value('mode')]=end;
+  $('endHelp').textContent=endHelp[end];
+  $('stop').value=flow.labels[end]+'까지';
+}
 function resetMode() {
   $('assignment').value = 'AUTO';
   $('scope').replaceChildren();
@@ -158,8 +173,10 @@ function resetMode() {
       $('scope').add(new Option(scope,scope));
   }
   $('publication').hidden = !publishing;
-  $('endpointBox').hidden=value('mode')!=='VERIFY_ONLY';
-  $('endpoint').value='FINAL';
+  const mode=value('mode');
+  $('endpoint').replaceChildren(...flow.endpoints[mode].map(k=>new Option(k+' · '+flow.labels[k],k)));
+  $('endpoint').value=chosenEnds[mode] || flow.defaults[mode];
+  selectEnd();
   $('destination').value = $('approval').value = $('publishPath').value = $('publishHash').value = '';
   resetTargets();
 }
@@ -173,6 +190,8 @@ function restore(fields) {
   $('mode').value = fields.mode;
   resetMode();
   for (const id of fieldIds) $(id).value = fields[id];
+  selectEnd();
+  $('stop').value=fields.stop;
   resetTargets();
   all('#targets input').forEach((c,i)=>c.checked=fields.picked.includes(i));
   renderPlan(fields.plan);
@@ -274,6 +293,7 @@ function edited(event) {
     clearPreview();
     $('hint').textContent = '모드가 바뀌었습니다. 담당 범위를 확인한 뒤 요청문을 확인하세요.';
   } else {
+    if (event.target.id==='endpoint') selectEnd();
     if (['assignment','scope'].includes(event.target.id) ||
         (event.target.id==='original' && value('assignment')==='AUTO')) resetTargets();
     else if (event.target.type==='checkbox' || event.target.id==='criteria') renderPlan(readPlan());

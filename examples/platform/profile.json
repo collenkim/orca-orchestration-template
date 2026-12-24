@@ -163,5 +163,9 @@
         "문서와 제품 비교"
       ]
     }
+  ],
+  "check_prefixes": [
+    "CHECK",
+    "CHK"
   ]
 }

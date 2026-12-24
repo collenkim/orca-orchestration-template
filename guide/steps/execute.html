@@ -13,8 +13,9 @@
 <label class="wide">인수 조건과 기대 결과 · 한 줄에 검사 하나씩<textarea rows="2" id="criteria">요청 범위와 결과 일치
 증거 확인</textarea></label>
 <label>제외 조건<input id="exclude" value="승인 범위 밖의 작업"></label>
-<label>종료점<input id="stop" value="결과와 증거 제출"></label>
-<label id="endpointBox">판정 기준<select id="endpoint"><option value="FINAL">FINAL · 필수 검사 통과</option><option value="VERIFIED">VERIFIED · 불일치도 보고</option></select></label>
+<label>종료점<select id="endpoint"></select></label>
+<label>종료 조건<input id="stop" value="결과와 증거 제출"></label>
+<p class="wide" id="endHelp" role="status"></p>
 <div class="wide" id="planBox" hidden>
 <h3>담당별 검사 계획</h3>
 <p>인수 조건별로 담당을 지정하세요. 선행 검토가 필요한 경우 앞선 담당을 선택합니다. 독립 작업은 별도로 진행할 수 있습니다.</p>

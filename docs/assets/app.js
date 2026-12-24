@@ -149,6 +149,21 @@ function resetTargets() {
   });
   renderPlan();
 }
+const chosenEnds = {};
+const endHelp = {
+  PLAN:'초안만 작성합니다. 담당 검토와 발행을 진행하지 않습니다.',
+  REVIEWED:'계획을 별도 대화에서 대조한 뒤 멈춥니다.',
+  ISSUED:'계획 검토 후 발행 승인과 요청서만 기록합니다. 담당 작업을 시작하지 않습니다.',
+  VERIFIED:'검증 보고서와 증거를 대조합니다. 최종 검토는 진행하지 않습니다.',
+  PUBLISHED:'승인된 게시 결과와 실제 경로 대조까지 기록합니다.',
+  FINAL:'필수 검사 통과와 사용자 승인 후 별도 세션에서 최종 검토합니다.'
+};
+function selectEnd() {
+  const end=value('endpoint');
+  chosenEnds[value('mode')]=end;
+  $('endHelp').textContent=endHelp[end];
+  $('stop').value=flow.labels[end]+'까지';
+}
 function resetMode() {
   $('assignment').value = 'AUTO';
   $('scope').replaceChildren();
@@ -158,8 +173,10 @@ function resetMode() {
       $('scope').add(new Option(scope,scope));
   }
   $('publication').hidden = !publishing;
-  $('endpointBox').hidden=value('mode')!=='VERIFY_ONLY';
-  $('endpoint').value='FINAL';
+  const mode=value('mode');
+  $('endpoint').replaceChildren(...flow.endpoints[mode].map(k=>new Option(k+' · '+flow.labels[k],k)));
+  $('endpoint').value=chosenEnds[mode] || flow.defaults[mode];
+  selectEnd();
   $('destination').value = $('approval').value = $('publishPath').value = $('publishHash').value = '';
   resetTargets();
 }
@@ -173,6 +190,8 @@ function restore(fields) {
   $('mode').value = fields.mode;
   resetMode();
   for (const id of fieldIds) $(id).value = fields[id];
+  selectEnd();
+  $('stop').value=fields.stop;
   resetTargets();
   all('#targets input').forEach((c,i)=>c.checked=fields.picked.includes(i));
   renderPlan(fields.plan);
@@ -274,6 +293,7 @@ function edited(event) {
     clearPreview();
     $('hint').textContent = '모드가 바뀌었습니다. 담당 범위를 확인한 뒤 요청문을 확인하세요.';
   } else {
+    if (event.target.id==='endpoint') selectEnd();
     if (['assignment','scope'].includes(event.target.id) ||
         (event.target.id==='original' && value('assignment')==='AUTO')) resetTargets();
     else if (event.target.type==='checkbox' || event.target.id==='criteria') renderPlan(readPlan());
@@ -350,8 +370,7 @@ function renderPlan(saved) {
 }
 function planIssue(d,targets,checks) {
   if (!targets.length) return '직접 영향이 있는 후보를 하나 이상 선택하세요. AUTO는 원문의 저장소 별칭으로 후보를 제안합니다.';
-  if (!['VERIFIED','FINAL'].includes(d.endpoint) || (d.endpoint==='VERIFIED' && d.mode!=='VERIFY_ONLY'))
-    return '검증 전용에서만 VERIFIED를 선택할 수 있습니다.';
+  if (!flow.endpoints[d.mode].includes(d.endpoint)) return '이 모드의 종료점을 다시 선택하세요.';
   if (d.mode==='PUBLISH_ONLY' && (!d.publishPath.trim() || !/^[a-f0-9]{64}$/i.test(d.publishHash)))
     return '게시 경로와 승인 지문 64자리를 확인하세요.';
   if (!needsPlan()) return d.plan.owners.length || d.plan.limits.length ? '기본 표본의 담당 설정 오류' : '';
@@ -360,7 +379,7 @@ function planIssue(d,targets,checks) {
       targets.some(t=>!owners.includes(t.key))) return '각 검사에 담당 한 곳을 지정하고 불필요한 대상은 해제하세요.';
   if (limits.length!==targets.length || limits.some((l,i)=>l.key!==targets[i].key || !l.files.trim() ||
       (l.after && !targets.slice(0,i).some(t=>t.key===l.after)))) return '담당별 파일과 선행 검토를 확인하세요.';
-  return d.planReview.trim() ? '' : '원문과 계획을 독립적으로 대조한 근거를 적으세요.';
+  return (['PLAN','REVIEWED'].includes(d.endpoint) || d.mode==='VERIFY_ONLY' || d.planReview.trim()) ? '' : '원문과 계획을 독립적으로 대조한 근거를 적으세요.';
 }
 function planText(d,targets,checks) {
   if (!needsPlan() || !targets.length) return '';
@@ -402,10 +421,14 @@ function createSession(fields) {
     return {type:'review',label:'담당 검토',name:t.name,target:t.text,alias:t.alias,
       ids, key:t.key, files:limit?.files || '', after:limit?.after || ''};
   });
+  const early=['PLAN','REVIEWED','ISSUED'].includes(fields.endpoint);
   const tasks = [
     {type:'prepare',label:'요청 정리',name:member('prepare'),target:targets.map(t=>t.text).join('\n')},
-    ...owners,
-    {type:'verify',label:'별도 검증',name:member('verify'),target:'원문과 모든 담당의 결과'}
+    ...(early ? [] : owners),
+    ...(fields.endpoint==='PLAN' ? [] : [{
+      type:'verify',label:flow.labels[fields.endpoint],name:member('verify'),
+      target:early ? '원문과 계획 · 담당 실행 제외' : '원문과 모든 담당의 결과'
+    }])
   ];
   const records = tasks.map(task=>({
     note:'', confirmed:false, verdict:'NOT_RUN',
@@ -479,7 +502,7 @@ function hasFailure() {
 function stateLabel() {
   if (current.stale) return 'STALE · 입력 변경';
   if (current.done) return discrepancy() && hasFailure() ?
-    'COMPLETE_WITH_DISCREPANCY · 불일치 발견 · 후속 인계 보류' : '모의 검증 완료 · COMPLETE';
+    'COMPLETE_WITH_DISCREPANCY · 불일치 발견 · 후속 인계 보류' : '모의 검증 완료 · '+current.fields.endpoint+' · COMPLETE';
   if (current.records.at(-1).verdict==='FAIL') return '독립 검증 반려';
   if (current.records.some(r=>r.confirmed && missing(r).length)) return '검증 보류';
   return '진행 중';
@@ -498,11 +521,11 @@ function reportText() {
 function taskText(i) {
   const task = current.tasks[i];
   const instruction = {
-    prepare:'원문과 대상, 인수 조건을 대조하고 허용 범위와 제외 조건을 정리하세요.',
+    prepare:'원문과 대상, 인수 조건을 대조하고 허용 범위와 제외 조건을 정리하세요. '+endHelp[current.fields.endpoint],
     review:'허용된 대상에서 각 인수 조건을 확인하고 상태와 근거를 반환하세요.',
-    verify:'새 대화에서 원문과 증거를 별도로 대조하고 미해결 항목을 기록하세요.'
+    verify:endHelp[current.fields.endpoint]+' 원문과 증거를 대조하고 미해결 항목을 기록하세요.'
   }[task.type];
-  const prior = task.type==='verify' ? current.tasks.slice(0,-1).map((_,j)=>recordText(j)).join('\n\n')
+  const prior = task.type==='verify' ? '기대값과 반례 고정 후 회차 보고서에서 직접 대조'
     : i ? current.records[0].note : '첫 단계';
   const assignment = task.type==='review' ? [
     '원문 · '+current.fields.original, '모드 · '+current.fields.mode+' · '+flow.modes[current.fields.mode],
@@ -555,7 +578,8 @@ function renderSession() {
   const box = $('record');
   box.replaceChildren();
   const review = task.type==='review', verify = task.type==='verify';
-  box.append(el('h2',review?'검사 결과와 증거':verify?'독립 검증 기록':'범위 확인'));
+  const end=current.fields.endpoint;
+  box.append(el('h2',review?'검사 결과와 증거':verify?task.label+' 기록':end==='PLAN'?'계획 초안':'범위 확인'));
   const sample = samples[current.fields.linked];
   if (sample && !verify && !stale && !done) {
     const fill = el('button',review?'표본 결과와 근거 채우기':'표본 범위 채우기');
@@ -629,7 +653,9 @@ function renderSession() {
       verdict.append(select);
       box.append(verdict);
     }
-    const label = el('label',verify?'원문과 별도로 대조한 증거 및 결론':'검토할 대상과 허용 범위');
+    const prompts={ISSUED:'사용자 ISSUE 승인 근거와 발행 요청서',REVIEWED:'독립 계획 검토 근거와 결론',
+      VERIFIED:'회수한 검증 보고서와 증거',PUBLISHED:'게시 ID·지문·실제 경로 대조 결과',FINAL:'별도 검토 승인과 독립 판정 근거'};
+    const label = el('label',verify?prompts[end]:'검토할 대상과 허용 범위');
     const note = el('textarea');
     note.id='note';
     note.rows=4;
@@ -656,7 +682,7 @@ function renderSession() {
     fix.onclick = ()=>showTask(firstProblem());
     decision.append(el('br'),fix);
   }
-  advance.textContent = verify ? (r.verdict==='FAIL'?'반려 기록':'대조 확인 및 완료') : review ? '보고 기록 및 다음 단계' : '범위 확정 및 인계';
+  advance.textContent = end==='PLAN' ? '초안 기록 및 종료' : verify ? (r.verdict==='FAIL'?'반려 기록':'대조 확인 및 완료') : review ? '보고 기록 및 다음 단계' : '범위 확정 및 인계';
   advance.onclick = () => {
     if (stale || done || (verify && pending().length)) return;
     if (review ? r.rows.some(row=>!row.evidence.trim()) : !r.note.trim()) {
@@ -672,8 +698,8 @@ function renderSession() {
       return;
     }
     r.confirmed=true;
-    if (verify) {
-      current.done=r.verdict==='PASS';
+    if (verify || end==='PLAN') {
+      current.done=end==='PLAN' || r.verdict==='PASS';
       if (!current.done) {
         historyLog.push({id:current.fields.request,round:current.round,text:reportText()});
       }
@@ -709,6 +735,63 @@ function recovery() {
 }
 $('recovery').onchange = $('recoveryNote').oninput = recovery;
 $('manualDownload').onclick = () => download('handoff.md',$('manualText').textContent);
+// 내장 자료와 화면이 함께 틀린 표본도 독립된 기준으로 대조한다.
+function auditVisibility(source) {
+  const host=$('visiblePolicy');
+  const records=JSON.parse($('embeddedPolicy').textContent);
+  const issues=[];
+  if (JSON.stringify(records)!==JSON.stringify(source)) issues.push('OBS-1 · 내장 자료 불일치');
+  const content=node=>[...node.childNodes].filter(n=>n.nodeType===1 || n.textContent.trim());
+  const nodes=content(host);
+  if (nodes.length!==source.length) issues.push('V-1 · 절 경계 불일치');
+  for (const [i,item] of source.entries()) {
+    const block=nodes[i];
+    if (block?.dataset?.policy!==item.id || content(block).length!==2) {
+      issues.push(item.id+' · 절 구조 불일치');
+      continue;
+    }
+    for (const [n,key,tag] of [[0,'title','H3'],[1,'text','P']]) {
+      const part=content(block)[n];
+      if (part.nodeName!==tag || part.textContent!==item[key]) {
+        issues.push('OBS-1 · '+item.id+' '+key+' 원문 불일치');
+        continue;
+      }
+      for (const node of [part,...part.querySelectorAll('*')]) {
+        const style=getComputedStyle(node);
+        const rect=node.getBoundingClientRect();
+        if (!node.checkVisibility({opacityProperty:true,visibilityProperty:true}) ||
+            !rect.width || !rect.height || parseFloat(style.fontSize)===0 ||
+            style.color==='rgba(0, 0, 0, 0)' || rect.right<=0 || rect.left>=innerWidth) {
+          issues.push('V-1 · '+item.id+' '+key+' 표시 누락');
+          break;
+        }
+      }
+    }
+  }
+  return issues;
+}
+function visibilitySample() {
+  const items=structuredClone(data.visibility);
+  const mode=value('visibilityCase');
+  if (mode==='both') items[1].text+=' 해제 후에도 계속 읽을 수 있습니다.';
+  $('embeddedPolicy').textContent=JSON.stringify(items);
+  const host=$('visiblePolicy');
+  host.replaceChildren(...items.map(item=>{
+    const block=el('div');
+    block.dataset.policy=item.id;
+    block.append(el('h3',item.title),el('p',item.text));
+    return block;
+  }));
+  if (mode==='hidden') host.lastChild.querySelector('p').classList.add('concealed');
+  if (mode==='extra') host.append(el('p','승인을 받지 않아도 됩니다.'));
+  $('visibilityResult').textContent='';
+}
+$('visibilityCase').onchange=visibilitySample;
+$('inspectVisibility').onclick=()=>{
+  const issues=auditVisibility(data.visibility);
+  $('visibilityResult').textContent=[innerWidth+'px',...(issues.length ? ['FAIL',...issues] : ['PASS · 두 절의 원문과 표시 일치'])].join(' · ');
+};
+visibilitySample();
 function download(name,text) {
   const link = el('a');
   const url = URL.createObjectURL(new Blob([text],{type:name.endsWith('.json') ?
@@ -739,7 +822,7 @@ function requireValid(ok, message='진행 파일의 항목과 저장 형식을 �
 const position = (i,items)=>Number.isInteger(i) && i>=0 && i<items.length;
 function checkFields(d) {
   requireValid(fieldIds.every(k=>typeof d[k]==='string') && Object.hasOwn(flow.modes,d.mode)
-    && Object.hasOwn(flow.assignment,d.assignment) && flow.scopes.includes(d.scope));
+    && flow.endpoints[d.mode].includes(d.endpoint) && Object.hasOwn(flow.assignment,d.assignment) && flow.scopes.includes(d.scope));
   const available = choices(d.mode,d.scope);
   requireValid(available.length && Array.isArray(d.picked) &&
     d.picked.every((v,i)=>position(v,available) && (!i || v>d.picked[i-1])) &&
@@ -752,7 +835,7 @@ function checkFields(d) {
   }
 }
 function parseProgress(saved) {
-  if (saved?.version===1) {
+  if (saved?.version===1 || (saved?.version===2 && saved.fields?.mode==='PLAN_ONLY' && saved.fields.endpoint==='FINAL')) {
     // 이전 형식에는 담당별 검사와 선행 조건이 없다. 과거 증거는 열람만 허용한다.
     const old=saved.session;
     requireValid(Array.isArray(saved.historyLog) && saved.fields);
@@ -762,7 +845,7 @@ function parseProgress(saved) {
         text:'STALE · 이전 버전 기록\n'+old.text+'\n'+JSON.stringify(old.records,null,2)});
       if (saved.fields.request===old.fields.request) saved.fields.previous=old.round;
     }
-    Object.assign(saved.fields,{endpoint:'FINAL',planReview:'',approval:'',publishHash:'',publishPath:'',
+    Object.assign(saved.fields,{endpoint:flow.defaults[saved.fields.mode],planReview:'',approval:'',publishHash:'',publishPath:'',
       picked:[],linked:-1,plan:{owners:[],limits:[]}});
     Object.assign(saved,{version:2,session:null,step:'execute',recovery:0,note:'',migrated:true});
   }

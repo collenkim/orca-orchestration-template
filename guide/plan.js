@@ -48,8 +48,7 @@ function renderPlan(saved) {
 }
 function planIssue(d,targets,checks) {
   if (!targets.length) return '직접 영향이 있는 후보를 하나 이상 선택하세요. AUTO는 원문의 저장소 별칭으로 후보를 제안합니다.';
-  if (!['VERIFIED','FINAL'].includes(d.endpoint) || (d.endpoint==='VERIFIED' && d.mode!=='VERIFY_ONLY'))
-    return '검증 전용에서만 VERIFIED를 선택할 수 있습니다.';
+  if (!flow.endpoints[d.mode].includes(d.endpoint)) return '이 모드의 종료점을 다시 선택하세요.';
   if (d.mode==='PUBLISH_ONLY' && (!d.publishPath.trim() || !/^[a-f0-9]{64}$/i.test(d.publishHash)))
     return '게시 경로와 승인 지문 64자리를 확인하세요.';
   if (!needsPlan()) return d.plan.owners.length || d.plan.limits.length ? '기본 표본의 담당 설정 오류' : '';
@@ -58,7 +57,7 @@ function planIssue(d,targets,checks) {
       targets.some(t=>!owners.includes(t.key))) return '각 검사에 담당 한 곳을 지정하고 불필요한 대상은 해제하세요.';
   if (limits.length!==targets.length || limits.some((l,i)=>l.key!==targets[i].key || !l.files.trim() ||
       (l.after && !targets.slice(0,i).some(t=>t.key===l.after)))) return '담당별 파일과 선행 검토를 확인하세요.';
-  return d.planReview.trim() ? '' : '원문과 계획을 독립적으로 대조한 근거를 적으세요.';
+  return (['PLAN','REVIEWED'].includes(d.endpoint) || d.mode==='VERIFY_ONLY' || d.planReview.trim()) ? '' : '원문과 계획을 독립적으로 대조한 근거를 적으세요.';
 }
 function planText(d,targets,checks) {
   if (!needsPlan() || !targets.length) return '';
