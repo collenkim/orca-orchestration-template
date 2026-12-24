@@ -1,1 +1,1 @@
-orca orchestration dispatch-show --task <task_id>
+orca orchestration worker-show --dispatch <dispatch_id> --environment local --json --full

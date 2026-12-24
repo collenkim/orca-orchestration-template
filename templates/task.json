@@ -1,0 +1,23 @@
+{
+  "request_id": "READ-010",
+  "round": "RUN-001",
+  "role": "reader",
+  "alias": "sample",
+  "mode": "VERIFY_ONLY",
+  "endpoint": "VERIFIED",
+  "original": "사용 방법에 기대 결과가 있는지 확인",
+  "plan_review": "",
+  "issue_approval": "",
+  "exclude": "파일 변경과 게시",
+  "inputs": ["examples/minimal/complete.md"],
+  "allowed": [],
+  "requires": [],
+  "checks": {
+    "CHECK-01": {
+      "ac": "AC-01",
+      "expected": "기대 결과 문단 있음",
+      "validator": "tools/handoff.py · inspect",
+      "command": "사용 방법 절에서 기대 결과 문단 대조"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "request_id": "READ-010",
+  "round": "RUN-001",
+  "role": "reader",
+  "alias": "sample",
+  "task_hash": "",
+  "session": "",
+  "run_id": "",
+  "task_id": "",
+  "dispatch_id": "",
+  "report_complete": false,
+  "mock": false,
+  "changes": [],
+  "inputs": {"examples/minimal/complete.md": ""},
+  "checks": {
+    "CHECK-01": {
+      "ac": "AC-01",
+      "expected": "기대 결과 문단 있음",
+      "validator": "tools/handoff.py · inspect",
+      "command": "사용 방법 절에서 기대 결과 문단 대조",
+      "status": "NOT_RUN",
+      "reason": "시작 전",
+      "mode": "EXECUTED",
+      "actual": "",
+      "exit_code": null,
+      "file": "CHECK-01.log",
+      "hash": "",
+      "assertion": "",
+      "reuse_source": ""
+    }
+  }
+}

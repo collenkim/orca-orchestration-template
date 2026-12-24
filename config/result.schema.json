@@ -11,9 +11,7 @@
     "mock",
     "report_complete",
     "changes",
-    "checks",
-    "input_hash",
-    "evidence_hash"
+    "checks"
   ],
   "properties": {
     "request_id": {
@@ -73,6 +71,71 @@
     },
     "evidence_hash": {
       "type": "string"
+    },
+    "task_hash": {
+      "type": "string"
+    },
+    "alias": {
+      "type": "string"
+    },
+    "session": {
+      "type": "string"
+    },
+    "inputs": {
+      "type": "object"
+    }
+  },
+  "if": {
+    "properties": {
+      "mock": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "input_hash",
+      "evidence_hash"
+    ]
+  },
+  "else": {
+    "required": [
+      "alias",
+      "task_hash",
+      "session",
+      "inputs"
+    ],
+    "properties": {
+      "checks": {
+        "additionalProperties": {
+          "type": "object",
+          "required": [
+            "ac",
+            "expected",
+            "validator",
+            "command"
+          ],
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "PASS",
+                  "FAIL"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "mode",
+              "exit_code",
+              "actual",
+              "file",
+              "hash"
+            ]
+          }
+        }
+      }
     }
   }
 }

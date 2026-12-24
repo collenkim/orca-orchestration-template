@@ -142,6 +142,19 @@ class Checks(unittest.TestCase):
             handoff.reserve("READ-004")
         self.assertEqual(list(redirected.iterdir()), [])
 
+    def test_missing_draft_cannot_drop_failed_gate(self):
+        run, _ = handoff.simulate(self.data, "READ-009", "missing.md", "검토")
+        path = run/"request.json"
+        spec = handoff.load(path)
+        del spec["draft"]
+        spec["gates"]["required"].remove("기대 결과")
+        spec["gates"]["dependencies"]["다음 인계"].clear()
+        path.write_text(json.dumps(spec), encoding="utf-8")
+        result = handoff.recheck(run)
+        self.assertEqual(result["verification"], "STALE")
+        self.assertIn("기대 결과", result["blocked_by"]["다음 인계"])
+        self.assertEqual(handoff.load(run/"verification.json")["verification"], "FAIL")
+
     def jobs(self):
         root = self.base
         (root / "work").mkdir()
@@ -223,11 +236,16 @@ class Checks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "승인 없음"):
             handoff.review(run,report,publish=receipt)
         file = self.base/"examples/minimal/complete.md"
-        approval = dict(receipt,reason="모의 승인",hash=handoff.digest(file))
+        receipt.update(path=str(file),hash=handoff.digest(file))
+        approval = dict(receipt,reason="모의 승인")
         handoff.publication(approval,receipt,file)
-        for key in ("id","target"):
+        for key in ("id","target","path","hash"):
             with self.assertRaisesRegex(ValueError, "불일치 "+key):
                 handoff.publication(approval,dict(receipt,**{key:"다름"}),file)
+            with self.assertRaisesRegex(ValueError, "불일치 "+key):
+                handoff.publication(approval,{k:v for k,v in receipt.items() if k != key},file)
+        with self.assertRaisesRegex(ValueError, "실제 경로"):
+            handoff.publication(approval,receipt,self.base/"examples/minimal/missing.md")
         file.write_text("수정",encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "파일 변경"):
             handoff.publication(approval,receipt,file)

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+from pathlib import Path
 from uuid import uuid4
 
 from model import ROOT, ID, ROUND, config, inside
@@ -16,8 +17,15 @@ def write(path, data):
         json.dump(data, out, ensure_ascii=False, indent=2)
 
 
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("중복된 JSON 항목")
+    return result
+
+
 def load(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_fields)
 
 
 def folder(request_id, number):
@@ -90,7 +98,8 @@ def inspect(text, gates):
 def validate(report):
     schema = config("config/result.schema.json")
     types = {"string": str, "boolean": bool, "array": list, "object": dict}
-    for key in schema["required"]:
+    fields = schema["required"] + schema["then" if report.get("mock") else "else"]["required"]
+    for key in fields:
         if type(report.get(key)) is not types[schema["properties"][key]["type"]]:
             raise ValueError("결과 형식 오류 " + key)
     statuses = schema["properties"]["checks"]["additionalProperties"]["properties"]["status"]["enum"]
@@ -103,12 +112,17 @@ def validate(report):
 
 
 def publication(approval, receipt, file):
-    if not approval or not all(str(approval.get(k) or "").strip()
-                               for k in ("target", "id", "reason", "hash")):
+    if not isinstance(approval, dict) or not all(isinstance(approval.get(k), str) and approval[k].strip()
+                                                 for k in ("target", "id", "reason", "hash", "path")):
         raise ValueError("게시 승인 없음")
-    for key in ("target", "id"):
+    if not isinstance(receipt, dict):
+        raise ValueError("게시 결과 없음")
+    for key in ("target", "id", "path", "hash"):
         if approval[key] != receipt.get(key):
             raise ValueError("게시 불일치 " + key)
+    path = Path(approval["path"])
+    if not path.is_absolute() or path != path.resolve() or path != file.resolve():
+        raise ValueError("게시 실제 경로 불일치")
     if not file.is_file() or digest(file) != approval["hash"]:
         raise ValueError("게시 파일 변경")
 
@@ -121,6 +135,16 @@ def decide(checks, gates):
     tasks = {task: [k for k in needs if checks[k]["status"] != "PASS"]
              for task, needs in gates["dependencies"].items()}
     return {"verification": status, "checks": checks, "blocked_by": tasks}
+
+
+def outcome(verdict, mode, endpoint):
+    statuses = {c["status"] for c in verdict["checks"].values()}
+    if verdict["verification"] == "PASS" and statuses == {"PASS"}:
+        return "COMPLETE"
+    if (mode == "VERIFY_ONLY" and endpoint == "VERIFIED" and "FAIL" in statuses
+            and statuses <= {"FAIL", "PASS"} and verdict["verification"] == "FAIL"):
+        return "COMPLETE_WITH_DISCREPANCY"
+    return "BLOCKED"
 
 
 def recheck(run):
@@ -144,10 +168,8 @@ def review(run, report, *, real=False, publish=None):
     for key in ("request_id", "round", "role", "run_id", "task_id", "dispatch_id", "mock"):
         if report[key] != spec[key]:
             raise ValueError("응답 불일치 " + key)
-    if real and report["mock"]:
-        raise ValueError("실제 연동 필요")
-    if publish is not None:
-        publication(spec.get("approval"), publish, inside(ROOT, spec["source"], exact=True))
+    if real or not report["mock"]:
+        raise ValueError("실제 연동 필요 · orca_check.py collect로 배정 증거를 확인하세요")
     if not report["report_complete"] or report["changes"]:
         raise ValueError("미완료 또는 검토 전용 변경")
     evidence = inside(run, "evidence.json", exact=True)
@@ -156,18 +178,28 @@ def review(run, report, *, real=False, publish=None):
     log = load(evidence)
     if log.get("dispatch_id") != spec["dispatch_id"] or log.get("checks") != report["checks"]:
         raise ValueError("증거 내용 불일치")
+    if (not isinstance(spec.get("draft"), str) or not spec["draft"].strip()
+            or log.get("request_hash") != digest(run / "request.json")):
+        # 변경된 요청의 필수 검사와 의존 관계는 신뢰하지 않는다.
+        gates = config("config/gates.json")
+        return decide({k: {"status": "STALE", "reason": "요청 지문 누락 또는 변경"}
+                       for k in gates["required"]}, gates)
     gates = spec["gates"]
     source = inside(ROOT, spec["source"], exact=True)
-    if (("draft" in spec and log.get("request_hash") != digest(run / "request.json"))
-            or report["input_hash"] != spec["input_hash"] or not source.is_file()
+    if publish is not None:
+        publication(spec.get("approval"), publish, source)
+    if (report["input_hash"] != spec["input_hash"] or not source.is_file()
             or digest(source) != spec["input_hash"]):
         return decide({k: {"status": "STALE", "reason": "요청 또는 검토 원본 변경"}
                        for k in gates["required"]}, gates)
     expected = inspect(source.read_text(encoding="utf-8"), gates)
+    if set(report["checks"]) - set(expected):
+        raise ValueError("범위 밖 검사")
     for key, check in report["checks"].items():
-        if check["status"] == "PASS" and check != expected.get(key):
+        if check["status"] in ("PASS", "FAIL") and check != expected.get(key):
             raise ValueError("원본 대조 실패")
     verdict = decide(report["checks"].copy(), gates)
+    verdict["outcome"] = outcome(verdict, spec.get("mode"), spec.get("endpoint", "FINAL"))
     verdict["verified_by"] = spec["sequence"]["verify"]
     return verdict
 
@@ -181,7 +213,9 @@ def accept(run, report, **conditions):
     return verdict
 
 
-def simulate(data, request_id, filename, original):
+def simulate(data, request_id, filename, original, endpoint="FINAL"):
+    if endpoint not in ("VERIFIED", "FINAL"):
+        raise ValueError("종료점 오류")
     roles = data["profile"]["roles"]
     sequence = data["sequence"]
     reader = next(r for r in roles if r["id"] == sequence["review"])
@@ -200,8 +234,8 @@ def simulate(data, request_id, filename, original):
         assignment="MANUAL · " + flow["assignment"]["MANUAL"],
         targets=reader["description"] + " / " + reader["targets"][0]["alias"] + " (" +
                 source.relative_to(ROOT).as_posix() + ")",
-        exclude="원본 변경과 명령 실행", stop="결과와 증거 제출", publish="게시 금지")
-    write(run / "request.json", dict(**identity, mode="VERIFY_ONLY", original=original, draft=draft,
+        exclude="원본 변경과 명령 실행", stop=endpoint + " · 결과와 증거 제출", publish="게시 금지")
+    write(run / "request.json", dict(**identity, mode="VERIFY_ONLY", endpoint=endpoint, original=original, draft=draft,
           source=source.relative_to(ROOT).as_posix(), allowed_changes=[], gates=data["gates"],
           sequence=sequence, roles=roles, command=data["command"]))
     checks = inspect(text.decode("utf-8").replace("\r\n", "\n"), data["gates"])

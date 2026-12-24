@@ -1,0 +1,6 @@
+{
+  "default": "claude",
+  "allowed_agents": ["claude", "codex"],
+  "common": ["AGENTS.md", "rules/common.md"],
+  "agent_guidance": {"claude": ["CLAUDE.md"]}
+}

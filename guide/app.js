@@ -125,25 +125,29 @@ options('mode',flow.modes);
 options('assignment',flow.assignment);
 
 function choices(mode,scope) {
-  return profile.roles.filter(role => role.modes.includes(mode) &&
+  const list = profile.roles.filter(role => role.modes.includes(mode) &&
       (mode!=='VERIFY_ONLY' || role.verifyScopes.includes(scope)))
     .flatMap(role => role.targets.map(t => ({
-      id: role.id, name:role.name, alias:t.alias,
+      id: role.id, name:role.name, alias:t.alias, key:role.id+'/'+t.alias,
       text:role.description + ' / ' + t.alias + ' (' + t.path + ')'
     })));
+  const workers=list.filter(t=>t.id!==sequence.prepare);
+  return workers.length ? workers : list;
 }
 function resetTargets() {
   $('targets').replaceChildren();
   const auto = value('assignment') === 'AUTO';
-  choices(value('mode'),value('scope')).forEach((target,i) => {
+  const available=choices(value('mode'),value('scope'));
+  available.forEach((target,i) => {
     const label = el('label');
     const check = el('input');
     check.type = 'checkbox';
     check.value = String(i);
-    check.disabled = check.checked = auto;
+    check.checked = auto && (available.length===1 || mentions(target.alias));
     label.append(check,document.createTextNode(target.text));
     $('targets').append(label);
   });
+  renderPlan();
 }
 function resetMode() {
   $('assignment').value = 'AUTO';
@@ -154,13 +158,15 @@ function resetMode() {
       $('scope').add(new Option(scope,scope));
   }
   $('publication').hidden = !publishing;
-  $('destination').value = $('approval').value = '';
+  $('endpointBox').hidden=value('mode')!=='VERIFY_ONLY';
+  $('endpoint').value='FINAL';
+  $('destination').value = $('approval').value = $('publishPath').value = $('publishHash').value = '';
   resetTargets();
 }
 function draft() {
   // 인수 조건은 빈 줄을 보존해야 저장 후에도 입력창과 오류의 행 번호가 일치한다.
   const fields = Object.fromEntries(fieldIds.map(id=>[id,id==='criteria' ? $(id).value : value(id)]));
-  return {...fields, linked,
+  return {...fields, linked, plan:readPlan(),
     picked:all('#targets input:checked').map(c=>Number(c.value))};
 }
 function restore(fields) {
@@ -169,6 +175,8 @@ function restore(fields) {
   for (const id of fieldIds) $(id).value = fields[id];
   resetTargets();
   all('#targets input').forEach((c,i)=>c.checked=fields.picked.includes(i));
+  renderPlan(fields.plan);
+  $('planReview').value=fields.planReview;
   linked = fields.linked;
   preview();
 }
@@ -189,8 +197,8 @@ function compose(d) {
   if (!Object.hasOwn(flow.modes,mode) || !Object.hasOwn(flow.assignment,assignment)
     || !flow.scopes.includes(scope)) throw Error('지원하지 않는 선택입니다.');
   const available = choices(mode,scope);
-  const targets = assignment === 'AUTO' ? available : d.picked.map(i=>available[i]);
-  if (!targets.length || !targets.every(Boolean)) invalidField('assignment','담당과 대상을 선택하세요. 역할과 대상에서 하나 이상 체크하세요.');
+  const targets = d.picked.map(i=>available[i]);
+  if ((!targets.length && assignment!=='AUTO') || !targets.every(Boolean)) invalidField('assignment','담당과 대상을 선택하세요. 역할과 대상에서 하나 이상 체크하세요.');
   const seen = new Map(), checks = [];
   d.criteria.split('\n').forEach((line,i) => {
     const check = line.trim();
@@ -205,14 +213,15 @@ function compose(d) {
     if (scope !== '게시본') invalidField('scope','검증 범위에서 게시본을 선택하세요.');
     if (!d.destination) invalidField('destination','게시 승인 기록에 적힌 대상과 게시 ID를 입력하세요.');
     if (!d.approval) invalidField('approval','게시 승인 근거를 입력하세요.');
-    publish = d.destination + ' / 근거 ' + d.approval;
+    publish = d.destination + ' / 근거 ' + d.approval+' / 경로 '+(d.publishPath||'미확정')+' / SHA-256 '+(d.publishHash||'미확정');
   }
   const fields = {
     id, previous:previous || '첫 회차', text:d.original, mode:mode + ' · ' + flow.modes[mode],
-    assignment:assignment + ' · ' + flow.assignment[assignment], scope,
-    targets:targets.map(t=>t.text).join('\n- '), exclude:d.exclude, stop:d.stop, publish
+    assignment:assignment + ' · ' + flow.assignment[assignment],
+    scope:mode==='VERIFY_ONLY' ? scope+' · '+flow.verification_types[scope] : scope,
+    targets:targets.map(t=>t.text).join('\n- ') || '미확정 · 직접 영향 대상 선택 필요\n후보 · '+available.map(t=>t.text).join('\n'), exclude:d.exclude, stop:d.endpoint+' · '+d.stop, publish
   };
-  const text = format(data.template,fields) + '\n\n## 인수 조건\n- ' + checks.join('\n- ');
+  const text = format(data.template,fields) + '\n\n## 인수 조건\n- ' + checks.map((c,j)=>checkLabel(j,c)).join('\n- ') + planText(d,targets,checks);
   return {text,targets,checks};
 }
 function clearPreview() {
@@ -229,11 +238,15 @@ function preview(strict=false) {
   clearPreview();
   try {
     const d = draft();
-    $('output').textContent = compose(d).text;
+    const {text,targets,checks}=compose(d);
+    $('output').textContent = text;
     $('preview').hidden = false;
     $('hint').hidden = true;
-    $('startNote').textContent = d.assignment==='AUTO' ?
-      '허용 대상 안에서 분담을 제안합니다. 직접 고르려면 MANUAL로 바꾸세요.' : '선택한 대상만 검토합니다.';
+    const issue=planIssue(d,targets,checks);
+    $('start').disabled=Boolean(issue);
+    $('download').disabled=Boolean(issue);
+    document.querySelector('#preview .copy').disabled=Boolean(issue);
+    $('startNote').textContent = issue || '선택한 대상만 검토합니다. 실제 발행에는 별도 승인이 필요합니다.';
   } catch (error) {
     $('hint').textContent = error.message;
     if (strict) {
@@ -261,7 +274,10 @@ function edited(event) {
     clearPreview();
     $('hint').textContent = '모드가 바뀌었습니다. 담당 범위를 확인한 뒤 요청문을 확인하세요.';
   } else {
-    if (['assignment','scope'].includes(event.target.id)) resetTargets();
+    if (['assignment','scope'].includes(event.target.id) ||
+        (event.target.id==='original' && value('assignment')==='AUTO')) resetTargets();
+    else if (event.target.type==='checkbox' || event.target.id==='criteria') renderPlan(readPlan());
+    if (event.target.id!=='planReview') $('planReview').value='';
     preview();
   }
 }
@@ -279,6 +295,7 @@ $('useSample').onclick = () => {
   $('original').value = item.text;
   $('criteria').value = conditions(item);
   $('previous').value = latest(item.id);
+  resetTargets();
   preview();
   location.hash = 'execute';
 };

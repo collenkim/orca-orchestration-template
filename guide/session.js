@@ -20,20 +20,24 @@ function archive() {
 }
 function createSession(fields) {
   const {targets,checks,text} = compose(fields);
-  const prior = [fields.previous,latest(fields.request),
-    current?.fields.request===fields.request ? current.round : ''].sort().at(-1);
-  const round = nextRound(prior);
+  const round = nextRound(fields.previous);
   const member = action => profile.roles.find(r=>r.id===sequence[action]).name;
-  const others = targets.filter(t=>t.id!==sequence.prepare);
-  const owners = others.length ? others : targets;
+  const issue=planIssue(fields,targets,checks);
+  if (issue) throw Error(issue);
+  const owners = targets.map((t,i)=>{
+    const limit=fields.plan.limits[i];
+    const ids=checks.flatMap((c,j)=>!needsPlan() || fields.plan.owners[j]===t.key ? [j] : []);
+    return {type:'review',label:'담당 검토',name:t.name,target:t.text,alias:t.alias,
+      ids, key:t.key, files:limit?.files || '', after:limit?.after || ''};
+  });
   const tasks = [
     {type:'prepare',label:'요청 정리',name:member('prepare'),target:targets.map(t=>t.text).join('\n')},
-    ...owners.map(t=>({type:'review',label:'담당 검토',name:t.name,target:t.text,alias:t.alias})),
+    ...owners,
     {type:'verify',label:'별도 검증',name:member('verify'),target:'원문과 모든 담당의 결과'}
   ];
   const records = tasks.map(task=>({
     note:'', confirmed:false, verdict:'NOT_RUN',
-    rows:task.type==='review' ? checks.map(()=>({status:'NOT_RUN',evidence:''})) : []
+    rows:task.type==='review' ? task.ids.map(()=>({status:'NOT_RUN',evidence:''})) : []
   }));
   return {fields,round,checks,text,tasks,records,index:0,done:false,stale:false};
 }
@@ -57,20 +61,53 @@ $('start').onclick = () => {
     location.hash = 'resume';
   } catch (error) { $('error').textContent = error.message; }
 };
+function checkName(task,j) {
+  const id=task.ids[j];
+  return checkLabel(id,current.checks[id]);
+}
+function discrepancy() {
+  return current.fields.mode==='VERIFY_ONLY' && current.fields.endpoint==='VERIFIED';
+}
+function dependencies(session,i) {
+  const key=session.tasks[i].after;
+  if (!key) return '';
+  const j=session.tasks.findIndex(t=>t.key===key);
+  const r=session.records[j];
+  return !r.confirmed || r.rows.some(row=>row.status!=='PASS' || !row.evidence.trim()) ||
+    dependencies(session,j) ? key : '';
+}
+function locked(session,i) {
+  return i>0 && (!session.records[0].confirmed || Boolean(dependencies(session,i)));
+}
 function missing(record) {
-  return record.rows.flatMap((row,i)=>row.status==='PASS' && row.evidence.trim() ?
-    [] : [current.checks[i]+' · '+(row.evidence.trim()?row.status:'근거 필요 ('+row.status+')')]);
+  const task=current.tasks[current.records.indexOf(record)];
+  return record.rows.flatMap((row,i)=>(row.status==='PASS' || (discrepancy() && row.status==='FAIL')) && row.evidence.trim() ?
+    [] : [checkName(task,i)+' · '+(row.evidence.trim()?row.status:'근거 필요 ('+row.status+')')]);
+}
+function firstProblem() {
+  return current.tasks.findIndex((task,i)=>{
+    if (task.type!=='review' || locked(current,i)) return false;
+    const r=current.records[i];
+    return !r.confirmed || missing(r).length ||
+      (r.rows.some(row=>row.status==='FAIL') && current.tasks.some(t=>t.after===task.key));
+  });
 }
 function pending() {
   return current.records.slice(0,-1).flatMap((r,i)=>{
     const problems = missing(r);
+    const before=dependencies(current,i);
+    if (before) problems.push('선행 검토 대기 · '+before);
     if (!r.confirmed) problems.push(i===0?'범위 미확인':'보고 미완료');
-    return problems.map(p=>current.tasks[i].name+' · '+p);
+    return problems.map(p=>(current.tasks[i].key || current.tasks[i].name)+' · '+p);
   });
+}
+function hasFailure() {
+  return current.records.some(r=>r.rows.some(row=>row.status==='FAIL'));
 }
 function stateLabel() {
   if (current.stale) return 'STALE · 입력 변경';
-  if (current.done) return '모의 검증 완료';
+  if (current.done) return discrepancy() && hasFailure() ?
+    'COMPLETE_WITH_DISCREPANCY · 불일치 발견 · 후속 인계 보류' : '모의 검증 완료 · COMPLETE';
   if (current.records.at(-1).verdict==='FAIL') return '독립 검증 반려';
   if (current.records.some(r=>r.confirmed && missing(r).length)) return '검증 보류';
   return '진행 중';
@@ -79,7 +116,7 @@ function recordText(i) {
   const r = current.records[i], t = current.tasks[i];
   return [t.name+' · '+t.label+' · '+(r.confirmed?'기록 완료':'미확인'),t.target,
     t.type==='verify' ? '독립 판정 · '+r.verdict : '',
-    ...r.rows.map((row,j)=>current.checks[j]+' · '+row.status+' · '+(row.evidence || '근거 없음')),r.note
+    ...r.rows.map((row,j)=>checkName(t,j)+' · '+row.status+' · '+(row.evidence || '근거 없음')),r.note
   ].filter(Boolean).join('\n');
 }
 function reportText() {
@@ -95,10 +132,21 @@ function taskText(i) {
   }[task.type];
   const prior = task.type==='verify' ? current.tasks.slice(0,-1).map((_,j)=>recordText(j)).join('\n\n')
     : i ? current.records[0].note : '첫 단계';
+  const assignment = task.type==='review' ? [
+    '원문 · '+current.fields.original, '모드 · '+current.fields.mode+' · '+flow.modes[current.fields.mode],
+    current.fields.mode==='VERIFY_ONLY' ? flow.verification_types[current.fields.scope] : '',
+    '범위 · '+(task.files || task.target), '제외 · '+current.fields.exclude,
+    '종료 · '+current.fields.endpoint+' · '+current.fields.stop,
+    task.after ? '선행 증거\n'+recordText(current.tasks.findIndex(t=>t.key===task.after)) : '',
+    current.fields.mode==='PUBLISH_ONLY' ? [current.fields.destination,current.fields.approval,
+      current.fields.publishPath,current.fields.publishHash].join(' · ') : '게시 금지',
+    ...task.ids.map((_,j)=>checkName(task,j)), '실제 발행과 작업은 승인 범위에 한합니다.'
+  ].filter(Boolean).join('\n') : current.text;
   return format(data.dispatch,{id:current.fields.request, round:current.round, step:task.label,
-    role:task.name, target:task.target, instruction, prior}) + '\n\n' + current.text;
+    role:task.name, target:task.target, instruction, prior}) + '\n\n' + assignment;
 }
 function showTask(i) {
+  if (!current.tasks[i] || locked(current,i)) return;
   if (i!==current.index) clearRecovery();
   current.index = i;
   renderSession();
@@ -116,18 +164,21 @@ function renderSession() {
   const task = tasks[i], r = records[i];
   $('sessionTitle').textContent = current.fields.request+' / '+current.round+' · 브라우저 모의 기록';
   $('state').textContent = stateLabel();
-  $('state').classList.toggle('warning',stale || stateLabel().includes('보류') || records.at(-1).verdict==='FAIL');
+  $('state').classList.toggle('warning',stale || hasFailure() || stateLabel().includes('보류') || records.at(-1).verdict==='FAIL');
   $('timeline').replaceChildren(...tasks.map((t,j)=>{
     const mark = records[j].confirmed ? (missing(records[j]).length ? ' !' : ' ✓') : '';
     const button = el('button',(j+1)+' · '+t.name+' '+(t.alias || t.label)+mark);
     button.setAttribute('aria-pressed',i===j);
-    button.disabled = j>0 && !records[0].confirmed;
+    button.disabled = locked(current,j);
+    if (dependencies(current,j)) button.textContent+=' · 선행 대기';
     button.onclick = () => showTask(j);
     return button;
   }));
   $('owner').textContent = task.name+' · '+(task.alias || current.round);
   $('taskLabel').textContent = task.label+' 요청문';
-  $('taskText').textContent = taskText(i);
+  const hold = stale || (task.type==='verify' && pending().length>0);
+  $('taskText').textContent = hold ? '인계 보류 · 현재 회차의 미해결 항목을 먼저 확인하세요.' : taskText(i);
+  $('taskDownload').disabled=hold;
   $('frozen').textContent = current.text;
   const box = $('record');
   box.replaceChildren();
@@ -139,7 +190,7 @@ function renderSession() {
     fill.id = 'prefill';
     fill.onclick = () => {
       change();
-      if (review) r.rows = sample.checks.map(c=>({status:c.status,evidence:c.reason}));
+      if (review) r.rows = task.ids.map(j=>({status:sample.checks[j].status,evidence:sample.checks[j].reason}));
       else r.note = sample.title+' · '+current.checks.join(', ')+' 확인 · 원본 변경 0건';
       renderSession();
     };
@@ -148,10 +199,20 @@ function renderSession() {
   const unresolved = verify ? pending() : [];
   function change() {
     clearRecovery();
+    if (!verify && r.confirmed) {
+      historyLog.push({id:current.fields.request,round:current.round,text:reportText()});
+      const affected=new Set([task.key]);
+      for (const [j,entry] of records.entries()) {
+        if (j<=i || (i && !affected.has(tasks[j].after))) continue;
+        affected.add(tasks[j].key);
+        entry.confirmed=false;
+        entry.note='';
+        entry.rows=entry.rows.map(()=>({status:'STALE',evidence:''}));
+      }
+    }
     r.confirmed = false;
-    if (!i) records.forEach(entry=>entry.confirmed=false);
     if (!verify) {
-      if (records.at(-1).verdict==='FAIL') records.at(-1).note='';
+      records.at(-1).note='';
       records.at(-1).confirmed = false;
       records.at(-1).verdict = 'NOT_RUN';
     }
@@ -159,22 +220,22 @@ function renderSession() {
     $('state').textContent = stateLabel();
     all('#timeline button').forEach((b,j)=>{
       if (!records[j].confirmed) b.textContent=b.textContent.replace(/ [✓!]$/,'');
-      b.disabled=j>0 && !records[0].confirmed;
+      b.disabled=locked(current,j);
     });
   }
   if (review) {
     r.rows.forEach((row,j)=>{
-      const label = el('label',current.checks[j]);
+      const label = el('label',checkName(task,j));
       const select = el('select');
       statuses.forEach(s=>select.add(new Option(s,s)));
       select.value = row.status;
-      select.onchange = () => {row.status=select.value; change();};
+      select.onchange = () => {change(); row.status=select.value;};
       const reason = el('textarea');
-      reason.setAttribute('aria-label',current.checks[j]+' 근거');
+      reason.setAttribute('aria-label',checkName(task,j)+' 근거');
       reason.placeholder = '문단, 로그 위치 또는 미실행 사유';
       reason.rows=2;
       reason.value=row.evidence;
-      reason.oninput = () => {row.evidence=reason.value; change();};
+      reason.oninput = () => {change(); row.evidence=reason.value;};
       label.append(select);
       box.append(label,reason);
     });
@@ -184,7 +245,7 @@ function renderSession() {
       const select = el('select');
       select.id='verdict';
       select.add(new Option('판정을 선택하세요','NOT_RUN'));
-      select.add(new Option('PASS · 원문과 일치','PASS'));
+      select.add(new Option(discrepancy() && hasFailure() ? 'PASS · 불일치 보고 내용 대조 완료' : 'PASS · 원문과 일치','PASS'));
       select.add(new Option('FAIL · 반려 후 재검토','FAIL'));
       select.value=r.verdict;
       select.onchange=()=>{
@@ -201,7 +262,7 @@ function renderSession() {
     note.id='note';
     note.rows=4;
     note.value=r.note;
-    note.oninput=()=>{r.note=note.value; change();};
+    note.oninput=()=>{change(); r.note=note.value;};
     label.append(note);
     box.append(label);
   }
@@ -210,7 +271,7 @@ function renderSession() {
   decision.textContent = stale ? '입력이 변경되었습니다. 6단계에서 새 회차를 시작하세요.' :
     done ? '모의 검증을 완료했습니다. 실제 연동과 새 세션 여부는 별도 확인이 필요합니다.' :
     unresolved.length ? '완료 보류\n'+unresolved.join('\n') :
-    review && r.confirmed ? '보고 완료\n'+(missing(r).join('\n') || '전체 PASS') :
+    review && r.confirmed ? '보고 완료\n'+(missing(r).join('\n') || (r.rows.some(row=>row.status==='FAIL')?'FAIL · 불일치 발견':'전체 PASS')) :
     verify && r.verdict==='FAIL' && r.confirmed ? '반려 기록을 남겼습니다. 위 담당 탭에서 결과를 다시 검토하세요.' :
     verify ? '새 대화에서 별도로 대조한 뒤 근거를 적으세요.' : '';
   decision.classList.toggle('warning',Boolean(unresolved.length) || stale || r.verdict==='FAIL');
@@ -219,7 +280,8 @@ function renderSession() {
   if (verify && unresolved.length && !stale) {
     const fix = el('button','미해결 담당으로 이동 →');
     fix.id = 'fix';
-    fix.onclick = ()=>showTask(records.slice(0,-1).findIndex(rec=>!rec.confirmed || missing(rec).length));
+    fix.disabled=firstProblem()<0;
+    fix.onclick = ()=>showTask(firstProblem());
     decision.append(el('br'),fix);
   }
   advance.textContent = verify ? (r.verdict==='FAIL'?'반려 기록':'대조 확인 및 완료') : review ? '보고 기록 및 다음 단계' : '범위 확정 및 인계';
@@ -229,7 +291,7 @@ function renderSession() {
       decision.textContent = '필수 항목에 근거나 사유를 입력하세요.';
       return;
     }
-    if (review && sample && r.rows.some((row,j)=>row.status==='PASS' && sample.checks[j].status!=='PASS')) {
+    if (review && sample && r.rows.some((row,j)=>row.status==='PASS' && sample.checks[task.ids[j]].status!=='PASS')) {
       decision.textContent = '표본 근거와 다른 PASS 판정입니다. 해당 항목을 다시 검토하세요.';
       return;
     }
@@ -244,11 +306,14 @@ function renderSession() {
         historyLog.push({id:current.fields.request,round:current.round,text:reportText()});
       }
     }
-    showTask(verify?i:i+1);
+    const next=tasks.findIndex((t,j)=>j>0 && t.type==='review' && !records[j].confirmed && !locked(current,j));
+    showTask(verify?i:next>0?next:tasks.length-1);
   };
 }
 $('again').onclick = () => {
-  const fields = current.stale ? draft() : current.fields;
+  const fields = current.stale ? draft() : {...current.fields};
+  fields.planReview='';
+  fields.approval='';
   if (fields.request===current.fields.request) fields.previous=current.round;
   archive();
   restore(fields);
@@ -264,6 +329,8 @@ function recovery() {
   if (status!==2 || !note) text += '\n추가 실행 보류 · 기존 담당과 배정 상태, 잠금 소유자를 조회하고 종료 근거를 확인해 주세요.';
   else if (current) {
     if (current.done || current.stale) text += '\n기존 회차는 재배정하지 마세요. 새 회차가 필요하면 7단계에서 이어가세요.';
+    else if (current.tasks[current.index].type==='verify' && pending().length)
+      text+='\n최종 인계 보류 · 원 담당자에게 재검토 요청\n'+pending().join('\n');
     else text += '\n수동 검토 · 같은 검사 기준을 적용하세요.\n'+taskText(current.index)+'\n\n미해결\n'+pending().join('\n');
   }
   $('manualText').textContent = [text,value('recovery'),note].join('\n');

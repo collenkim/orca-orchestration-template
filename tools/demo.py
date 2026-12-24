@@ -9,14 +9,14 @@ from handoff import folder, recheck, simulate
 from model import ROOT, config, model, read
 
 
-def handoff(data):
+def handoff(data, endpoint):
     for stage in data["flow"]["sequence"]:
         role = data["profile"]["roles"][stage["role"]]
         targets = ", ".join(t["alias"] + " (" + t["path"] + ")" for t in role["targets"])
         print(stage["label"], role["description"], "·", targets)
     outcomes = []
     for i, filename in enumerate(data["profile"]["samples"], 1):
-        run, verdict = simulate(data, f"READ-{i:03}", filename, read("examples/minimal/request.md"))
+        run, verdict = simulate(data, f"READ-{i:03}", filename, read("examples/minimal/request.md"), endpoint)
         print(f"\n[모의] {filename} · {run.relative_to(ROOT).as_posix()} · 보고 완료")
         show(verdict)
         outcomes.append(verdict["verification"])
@@ -26,7 +26,7 @@ def handoff(data):
 
 
 def show(verdict):
-    print("검증", verdict["verification"])
+    print("검증", verdict["verification"], "·", verdict.get("outcome", "BLOCKED"))
     for key, check in verdict["checks"].items():
         print(key, check["status"], check["reason"])
     for task, reasons in verdict["blocked_by"].items():
@@ -37,6 +37,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--case", choices=["handoff", "commands", "concurrency", "connection", "recheck"],
                         default="handoff")
+    parser.add_argument("--endpoint", choices=["FINAL", "VERIFIED"], default="FINAL")
     parser.add_argument("--profile", choices=["minimal", "platform"], default="minimal")
     parser.add_argument("--request-id", default="")
     parser.add_argument("--round", default="")
@@ -57,12 +58,15 @@ def main():
         if verdict.get("recovered"):
             print("미완료 검증 기록 복구 · 기존 보고서 재대조")
         show(verdict)
+        if verdict.get("outcome") == "COMPLETE_WITH_DISCREPANCY":
+            return 3
         return int(verdict["verification"] != "PASS")
     data = model(args.profile == "platform")
     if args.case == "handoff":
         if "samples" not in data["profile"]:
             parser.error("문서 표본이 없는 프로필입니다")
-        handoff(data)
+        handoff(data, args.endpoint)
+        return 3 if args.endpoint == "VERIFIED" else 0
     for role in data["profile"]["roles"]:
         if args.case == "commands":
             print(role["description"])

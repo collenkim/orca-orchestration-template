@@ -1,7 +1,8 @@
 orca --help
 orca --version
-orca status --json
-orca worktree ps --json
-orca worktree current --json
-orca orchestration --help
-orca orchestration task-list
+orca status --environment local --json
+orca worktree list --environment local --json
+orca worktree show --worktree <selector> --environment local --json
+orca agent installed --environment local --json
+orca orchestration run-list --environment local --json
+orca orchestration worker-list --environment local --json

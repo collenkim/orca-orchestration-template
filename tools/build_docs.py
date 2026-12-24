@@ -32,7 +32,7 @@ def form_data(data):
                           targets=[dict(alias=t["alias"], path=t["path"]) for t in role["targets"]]))
     return dict(profile={"roles": roles}, sequence=data["sequence"],
                 samples=data["samples"], dispatch=read("templates/dispatch.md"),
-                flow={k: data["flow"][k] for k in ("modes", "scopes", "assignment")},
+                flow={k: data["flow"][k] for k in ("modes", "scopes", "assignment", "verification_types")},
                 template=data["template"], idPattern=data["idPattern"], roundPattern=data["roundPattern"])
 
 
@@ -44,6 +44,10 @@ def page(platform, optional):
                   OTHER="", PROFILE="config/profiles/minimal.json",
                   INTRO="요청을 정리하고 문서를 읽은 뒤, 근거가 충분한지 직접 대조해 보세요.",
                   HANDOFF=snippet(read("templates/handoff.md")))
+    reader = roles[next(s["role"] for s in data["flow"]["sequence"] if s["action"] == "review")]
+    params["LIVE"] = snippet("python -B tools/orca_check.py check " +
+                             ("--profile platform " if platform else "") +
+                             "--role " + reader["id"] + " --alias " + reader["targets"][0]["alias"])
     if platform:
         data["samples"] = config_cases = json.loads(read("examples/platform/cases.json"))
         for item in config_cases:
@@ -106,7 +110,7 @@ def generate(out):
     optional = inside(ROOT, "examples/platform", exact=True).exists()
     files = {"index.html": page(False, optional), "assets/guide.svg": read("guide/images/guide.svg"),
              "assets/style.css": read("guide/style.css"), "assets/app.js": "\n".join(read("guide/" + f) for f in
-                         ("app.js", "session.js", "storage.js"))}
+                         ("app.js", "plan.js", "session.js", "storage.js"))}
     if optional:
         files["examples/platform/index.html"] = page(True, True)
     for name, body in files.items():

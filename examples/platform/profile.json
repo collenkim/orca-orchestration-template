@@ -37,6 +37,7 @@
         "VERIFY_ONLY",
         "PLAN_ONLY",
         "CONTRACT_ONLY",
+        "PUBLISH_ONLY",
         "DOCS_ONLY",
         "CUSTOM",
         "FULL"
@@ -63,6 +64,8 @@
         "VERIFY_ONLY",
         "PLAN_ONLY",
         "DESIGN_ONLY",
+        "DOCS_ONLY",
+        "PUBLISH_ONLY",
         "CUSTOM",
         "FULL"
       ],
@@ -91,7 +94,6 @@
         "VERIFY_ONLY",
         "PLAN_ONLY",
         "IMPLEMENT_ONLY",
-        "PUBLISH_ONLY",
         "CUSTOM",
         "FULL"
       ],

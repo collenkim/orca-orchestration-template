@@ -8,6 +8,11 @@ ID = r"[A-Z][A-Z0-9]{0,15}(?:-[A-Z0-9]{1,16}){1,3}"
 ROUND = r"RUN-(?!000)[0-9]{3}"
 
 
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
 def relative(value):
     path = PureWindowsPath(value)
     if (not value or path.anchor or ".." in path.parts or ":" in value
@@ -47,11 +52,13 @@ def model(platform=False):
             raise ValueError("역할 또는 대상 오류")
         ids.add(key)
         modes.update(role["modes"])
-        targets = []
+        targets, role_aliases = [], set()
         for target in role["targets"]:
             alias, path = target["alias"], relative(target["path"])
-            if not alias.strip() or aliases.setdefault(alias, path) != path:
+            if (not re.fullmatch(r"[\w-]+", alias) or aliases.setdefault(alias, path) != path
+                    or alias in role_aliases):
                 raise ValueError("저장소 별칭 중복")
+            role_aliases.add(alias)
             targets.append(f"{alias} ({path})")
         role["description"] = f'{role["name"]} [{key}] · {role["scope"]} · {role["executor"]}'
         role["quick"] = [[title, body.strip().format(role=role["name"], scope=role["scope"],

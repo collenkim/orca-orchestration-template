@@ -1,0 +1,14 @@
+{
+  "request_id": "",
+  "round": "",
+  "role": "",
+  "alias": "",
+  "path": "",
+  "task_hash": "",
+  "inputs": {},
+  "bindings": [],
+  "checks": {},
+  "verification": "NOT_RUN",
+  "outcome": "BLOCKED",
+  "blocked_by": {"다음 인계": ["검사 미완료"]}
+}

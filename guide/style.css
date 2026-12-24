@@ -64,6 +64,10 @@ select{padding-right:4px;text-overflow:ellipsis}
 label,legend{display:block;font-weight:600;font-size:15px;min-width:0}
 article label{margin:12px 0 6px}
 fieldset{border:1px solid var(--line);min-width:0;border-radius:10px;margin:0}
+#planBox{border-top:1px solid var(--line);padding-top:4px}
+#planBox label,#planBox fieldset{margin:12px 0}
+#planBox fieldset{background:#f5f9f8}
+#startNote{white-space:pre-wrap}
 #targets label{font-size:14px;font-weight:400;margin:7px 0}
 .wide{grid-column:1/-1}
 #error,#dirty{color:#a51f35}
